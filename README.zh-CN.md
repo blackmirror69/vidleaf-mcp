@@ -23,34 +23,47 @@
 
 ## 一键接入配置（Claude / Cursor / Cherry Studio）
 
-### 方式一：`uvx`（Python 生态，免预装）
-
-```json
-{
-  "mcpServers": {
-    "vidleaf": {
-      "command": "uvx",
-      "args": ["vidleaf-mcp"]
-    }
-  }
-}
-```
-
-### 方式二：`npx`（Node.js 生态，免预装）
+### 方式一：`npx`（Node.js 生态，免预装直连）
 
 ```json
 {
   "mcpServers": {
     "vidleaf": {
       "command": "npx",
-      "args": ["-y", "vidleaf-mcp"]
+      "args": ["-y", "github:blackmirror69/vidleaf-mcp"]
     }
   }
 }
 ```
 
-- **Claude Code 一行命令添加**：`claude mcp add vidleaf -- npx -y vidleaf-mcp`（或 `-- uvx vidleaf-mcp`）
-- **Cherry Studio 配置**：设置 → MCP 服务器 → 添加服务器 → 类型选 `STDIO`，命令填 `npx`，参数填 `-y vidleaf-mcp`。
+### 方式二：`uvx`（Python 生态，免预装直连）
+
+```json
+{
+  "mcpServers": {
+    "vidleaf": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/blackmirror69/vidleaf-mcp", "vidleaf-mcp"]
+    }
+  }
+}
+```
+
+### 方式三：Docker / OCI 容器（官方 MCP Registry 镜像）
+
+```json
+{
+  "mcpServers": {
+    "vidleaf": {
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "ghcr.io/blackmirror69/vidleaf-mcp:1.0.0"]
+    }
+  }
+}
+```
+
+- **Claude Code 一行命令添加**：`claude mcp add vidleaf -- npx -y github:blackmirror69/vidleaf-mcp`
+- **Cherry Studio 配置**：设置 → MCP 服务器 → 添加服务器 → 类型选 `STDIO`，命令填 `npx`，参数填 `-y github:blackmirror69/vidleaf-mcp`。
 
 ---
 

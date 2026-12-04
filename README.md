@@ -25,27 +25,40 @@ Most LLM chat apps cannot natively read **Bilibili subtitles** (BV IDs, `b23.tv`
 
 ## Quick Setup (Claude Desktop / Cursor / Cherry Studio / Windsurf)
 
-### Option A: `uvx` (Python — zero install)
-
-```json
-{
-  "mcpServers": {
-    "vidleaf": {
-      "command": "uvx",
-      "args": ["vidleaf-mcp"]
-    }
-  }
-}
-```
-
-### Option B: `npx` (Node.js — zero install)
+### Option A: `npx` (Node.js — zero install directly from GitHub or npm)
 
 ```json
 {
   "mcpServers": {
     "vidleaf": {
       "command": "npx",
-      "args": ["-y", "vidleaf-mcp"]
+      "args": ["-y", "github:blackmirror69/vidleaf-mcp"]
+    }
+  }
+}
+```
+
+### Option B: `uvx` (Python — zero install directly from GitHub or PyPI)
+
+```json
+{
+  "mcpServers": {
+    "vidleaf": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/blackmirror69/vidleaf-mcp", "vidleaf-mcp"]
+    }
+  }
+}
+```
+
+### Option C: Docker / OCI (`ghcr.io` — Official MCP Registry package)
+
+```json
+{
+  "mcpServers": {
+    "vidleaf": {
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "ghcr.io/blackmirror69/vidleaf-mcp:1.0.0"]
     }
   }
 }
@@ -55,8 +68,8 @@ Most LLM chat apps cannot natively read **Bilibili subtitles** (BV IDs, `b23.tv`
 
 ### Cherry Studio / Claude Code / Codex CLI
 
-- **Claude Code**: `claude mcp add vidleaf -- npx -y vidleaf-mcp` (or `-- uvx vidleaf-mcp`)
-- **Cherry Studio**: Settings → MCP Servers → Add Server → Type `STDIO`, Command `npx`, Args `-y vidleaf-mcp` (or `uvx` / `vidleaf-mcp`).
+- **Claude Code**: `claude mcp add vidleaf -- npx -y github:blackmirror69/vidleaf-mcp`
+- **Cherry Studio**: Settings → MCP Servers → Add Server → Type `STDIO`, Command `npx`, Args `-y github:blackmirror69/vidleaf-mcp`.
 
 ---
 

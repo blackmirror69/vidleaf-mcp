@@ -11,27 +11,8 @@
   },
   "packages": [
     {
-      "registryType": "pypi",
-      "registryBaseUrl": "https://pypi.org",
-      "identifier": "vidleaf-mcp",
-      "version": "1.0.0",
-      "transport": {
-        "type": "stdio"
-      },
-      "environmentVariables": [
-        {
-          "name": "VIDLEAF_SESSION_COOKIE",
-          "description": "Optional vsub_session cookie to link reads to a Vidleaf account; omit for free anonymous reading.",
-          "isRequired": false,
-          "isSecret": true
-        }
-      ]
-    },
-    {
-      "registryType": "npm",
-      "registryBaseUrl": "https://registry.npmjs.org",
-      "identifier": "vidleaf-mcp",
-      "version": "1.0.0",
+      "registryType": "oci",
+      "identifier": "ghcr.io/blackmirror69/vidleaf-mcp:1.0.0",
       "transport": {
         "type": "stdio"
       },
