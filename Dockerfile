@@ -6,12 +6,13 @@ LABEL org.opencontainers.image.licenses="MIT"
 LABEL io.modelcontextprotocol.server.name="io.github.blackmirror69/vidleaf-mcp"
 
 WORKDIR /app
+ENV PYTHONPATH=/app/src \
+    PYTHONUNBUFFERED=1
 
 COPY pyproject.toml README.md LICENSE ./
 COPY src/ ./src/
 
-RUN pip install --no-cache-dir --no-build-isolation --no-deps . \
-    && adduser -D -u 10001 mcpuser
+RUN adduser -D -u 10001 mcpuser
 
 USER mcpuser
 
