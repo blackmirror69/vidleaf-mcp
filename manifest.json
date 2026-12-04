@@ -1,0 +1,34 @@
+{
+  "manifest_version": "0.3",
+  "name": "vidleaf-mcp",
+  "display_name": "Vidleaf Video Transcript MCP",
+  "version": "1.0.0",
+  "description": "Read timestamped Bilibili, YouTube, Douyin, Xiaohongshu, Facebook, and X video transcripts or jump to Vidleaf deep-reading.",
+  "author": {
+    "name": "Vidleaf",
+    "email": "support@vidleaf.app",
+    "url": "https://vidleaf.app"
+  },
+  "homepage": "https://vidleaf.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/blackmirror69/vidleaf-mcp"
+  },
+  "server": {
+    "type": "node",
+    "entry_point": "bin/vidleaf-mcp.mjs",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/bin/vidleaf-mcp.mjs",
+        "serve"
+      ]
+    }
+  },
+  "compatibility": {
+    "runtimes": {
+      "node": ">=18.0.0"
+    }
+  },
+  "license": "MIT"
+}

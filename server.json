@@ -11,19 +11,12 @@
   },
   "packages": [
     {
-      "registryType": "oci",
-      "identifier": "ghcr.io/blackmirror69/vidleaf-mcp:1.0.0",
+      "registryType": "mcpb",
+      "identifier": "https://github.com/blackmirror69/vidleaf-mcp/releases/download/v1.0.0/vidleaf-mcp.mcpb",
+      "fileSha256": "f3fdc31c98b2c809c22c90efc84d91c1c808e6fc6c241228a6aaffe33bb16580",
       "transport": {
         "type": "stdio"
-      },
-      "environmentVariables": [
-        {
-          "name": "VIDLEAF_SESSION_COOKIE",
-          "description": "Optional vsub_session cookie to link reads to a Vidleaf account; omit for free anonymous reading.",
-          "isRequired": false,
-          "isSecret": true
-        }
-      ]
+      }
     }
   ]
 }
