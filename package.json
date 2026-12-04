@@ -1,0 +1,54 @@
+{
+  "name": "vidleaf-mcp",
+  "version": "1.0.0",
+  "mcpName": "io.github.blackmirror69/vidleaf-mcp",
+  "description": "MCP server & CLI to read timestamped YouTube, Bilibili, Douyin, Xiaohongshu, Facebook, and X video transcripts or jump to Vidleaf deep-reading.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Vidleaf <support@vidleaf.app> (https://vidleaf.app)",
+  "homepage": "https://vidleaf.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/blackmirror69/vidleaf-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/blackmirror69/vidleaf-mcp/issues"
+  },
+  "bin": {
+    "vidleaf-mcp": "./bin/vidleaf-mcp.mjs",
+    "vidleaf": "./bin/vidleaf-mcp.mjs"
+  },
+  "exports": {
+    ".": "./js/core.mjs",
+    "./tools": "./js/tools.mjs"
+  },
+  "files": [
+    "bin/",
+    "js/",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "vidleaf",
+    "youtube-transcript",
+    "bilibili",
+    "douyin",
+    "xiaohongshu",
+    "facebook-video",
+    "subtitles",
+    "video-to-text",
+    "claude-desktop",
+    "cursor",
+    "cherry-studio"
+  ],
+  "scripts": {
+    "start": "node ./bin/vidleaf-mcp.mjs serve",
+    "test": "node --test ./tests/node_test.mjs"
+  }
+}

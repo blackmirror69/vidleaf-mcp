@@ -1,0 +1,25 @@
+{
+  "$schema": "https://glama.ai/mcp/schemas/server.json",
+  "maintainers": [
+    "blackmirror69",
+    "blackmirror691-lgtm"
+  ],
+  "name": "vidleaf-mcp",
+  "description": "Read timestamped subtitles/captions, search exact quotes, or open YouTube, Bilibili, Douyin, Xiaohongshu, Facebook, and X (Twitter) videos in Vidleaf.",
+  "type": "mcp_server",
+  "status": "production",
+  "transport": [
+    "stdio"
+  ],
+  "keywords": [
+    "mcp-server",
+    "youtube-transcript",
+    "bilibili",
+    "douyin",
+    "xiaohongshu",
+    "facebook-video",
+    "subtitles",
+    "video-to-text",
+    "vidleaf"
+  ]
+}

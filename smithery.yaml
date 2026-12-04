@@ -1,0 +1,27 @@
+# Smithery configuration file: https://smithery.ai/docs/build/project-config
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    additionalProperties: false
+    properties:
+      sessionCookie:
+        type: string
+        title: "Vidleaf Session Cookie (Optional)"
+        description: "Optional vsub_session cookie value if you want reads saved to your personal Vidleaf history. Leave empty for free anonymous caption reading."
+      baseUrl:
+        type: string
+        title: "Vidleaf Base URL"
+        default: "https://vidleaf.app"
+        description: "Vidleaf service endpoint (defaults to https://vidleaf.app)."
+  commandFunction: |-
+    (config) => ({
+      command: 'python3',
+      args: ['-m', 'vidleaf_mcp', 'serve'],
+      env: {
+        ...(config.sessionCookie ? { VIDLEAF_SESSION_COOKIE: config.sessionCookie } : {}),
+        ...(config.baseUrl ? { VIDLEAF_BASE_URL: config.baseUrl } : {})
+      }
+    })
+build:
+  dockerfile: Dockerfile

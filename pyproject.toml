@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vidleaf-mcp"
+version = "1.0.0"
+description = "MCP server & CLI to read timestamped YouTube, Bilibili, Douyin, Xiaohongshu, Facebook, and X video transcripts or jump to Vidleaf deep-reading."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [
+  { name = "Vidleaf", email = "support@vidleaf.app" }
+]
+keywords = [
+  "mcp",
+  "mcp-server",
+  "model-context-protocol",
+  "vidleaf",
+  "youtube-transcript",
+  "bilibili",
+  "douyin",
+  "xiaohongshu",
+  "subtitles",
+  "video-to-text",
+]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Science/Research",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Multimedia :: Sound/Audio :: Speech",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://vidleaf.app"
+Documentation = "https://github.com/blackmirror69/vidleaf-mcp#readme"
+Repository = "https://github.com/blackmirror69/vidleaf-mcp"
+Issues = "https://github.com/blackmirror69/vidleaf-mcp/issues"
+"YouTube Transcript Tool" = "https://vidleaf.app/en/youtube-transcript"
+"Bilibili Subtitle Extractor" = "https://vidleaf.app/zh/bilibili-transcript"
+"Public CC BY Transcripts" = "https://vidleaf.app/en/transcripts/"
+
+[project.scripts]
+vidleaf-mcp = "vidleaf_mcp.cli:main"
+vidleaf = "vidleaf_mcp.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

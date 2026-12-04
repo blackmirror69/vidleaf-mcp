@@ -1,0 +1,48 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.blackmirror69/vidleaf-mcp",
+  "title": "Vidleaf Video Transcript MCP",
+  "description": "Read timestamped Bilibili, YouTube, Douyin, Xiaohongshu, Facebook, and X video transcripts.",
+  "version": "1.0.0",
+  "websiteUrl": "https://vidleaf.app",
+  "repository": {
+    "url": "https://github.com/blackmirror69/vidleaf-mcp",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "vidleaf-mcp",
+      "version": "1.0.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "VIDLEAF_SESSION_COOKIE",
+          "description": "Optional vsub_session cookie to link reads to a Vidleaf account; omit for free anonymous reading.",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    },
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "vidleaf-mcp",
+      "version": "1.0.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "VIDLEAF_SESSION_COOKIE",
+          "description": "Optional vsub_session cookie to link reads to a Vidleaf account; omit for free anonymous reading.",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

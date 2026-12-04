@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test-python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package and run Python unit & MCP protocol tests
+        run: |
+          python -m pip install --upgrade pip build
+          python -m pip install -e .
+          python -m unittest discover -s tests -p "test_*.py" -v
+          python -m build
+
+  test-node:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run Node.js unit & MCP protocol tests and verify npm pack
+        run: |
+          npm test
+          npm pack --dry-run
