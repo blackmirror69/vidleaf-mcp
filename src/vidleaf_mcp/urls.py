@@ -40,7 +40,7 @@ def extract_video_url(raw_input: str) -> str:
 
     raise ValueError(
         "No supported video URL found. Provide a public link from YouTube, Bilibili, "
-        "Facebook, Douyin, Xiaohongshu, or X (Twitter)."
+        "TikTok, Vimeo, Facebook, Douyin, Xiaohongshu, or X (Twitter)."
     )
 
 
@@ -57,15 +57,19 @@ def detect_platform(url: str) -> str:
 
     if bare in ("youtube.com", "youtu.be", "youtube-nocookie.com") or host == "music.youtube.com":
         return "youtube"
-    if bare in ("bilibili.com", "b23.tv", "bilibili.tv", "bili2233.cn"):
+    if bare in ("bilibili.com", "b23.tv", "bilibili.tv", "biliintl.com", "bili.im", "bili2233.cn"):
         return "bilibili"
+    if bare == "tiktok.com" or host in ("vm.tiktok.com", "vt.tiktok.com"):
+        return "tiktok"
+    if bare == "vimeo.com" or host == "player.vimeo.com":
+        return "vimeo"
     if bare in ("douyin.com", "iesdouyin.com") or host == "v.douyin.com":
         return "douyin"
-    if bare in ("xiaohongshu.com", "xhslink.com"):
+    if bare in ("xiaohongshu.com", "rednote.com", "xhslink.com", "xhslink.cn"):
         return "xiaohongshu"
     if bare in ("facebook.com", "fb.watch") or host in ("web.facebook.com", "fb.com"):
         return "facebook"
-    if bare in ("x.com", "twitter.com", "t.co") or host == "mobile.twitter.com":
+    if bare in ("x.com", "twitter.com", "t.co") or host in ("mobile.twitter.com", "mobile.x.com"):
         return "x"
     return "unknown"
 

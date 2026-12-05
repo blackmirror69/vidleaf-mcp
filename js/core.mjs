@@ -1,6 +1,6 @@
 // Zero-dependency Node 18+ URL normalizer & Vidleaf HTTP client.
 
-export const VERSION = "1.0.0";
+export const VERSION = "1.1.0";
 export const DEFAULT_BASE_URL = "https://vidleaf.app";
 export const ALLOWED_LOCALES = ["zh", "zh-Hant", "en", "pt-BR", "ja", "es"];
 export const ALLOWED_GOALS = ["transcript", "summary"];
@@ -19,11 +19,13 @@ export function detectPlatform(rawUrl) {
   }
   const bare = host.startsWith("www.") || host.startsWith("m.") ? host.slice(host.indexOf(".") + 1) : host;
   if (["youtube.com", "youtu.be", "youtube-nocookie.com"].includes(bare) || host === "music.youtube.com") return "youtube";
-  if (["bilibili.com", "b23.tv", "bilibili.tv", "bili2233.cn"].includes(bare)) return "bilibili";
+  if (["bilibili.com", "b23.tv", "bilibili.tv", "biliintl.com", "bili.im", "bili2233.cn"].includes(bare)) return "bilibili";
+  if (bare === "tiktok.com" || ["vm.tiktok.com", "vt.tiktok.com"].includes(host)) return "tiktok";
+  if (bare === "vimeo.com" || host === "player.vimeo.com") return "vimeo";
   if (["douyin.com", "iesdouyin.com"].includes(bare) || host === "v.douyin.com") return "douyin";
-  if (["xiaohongshu.com", "xhslink.com"].includes(bare)) return "xiaohongshu";
+  if (["xiaohongshu.com", "rednote.com", "xhslink.com", "xhslink.cn"].includes(bare)) return "xiaohongshu";
   if (["facebook.com", "fb.watch"].includes(bare) || ["web.facebook.com", "fb.com"].includes(host)) return "facebook";
-  if (["x.com", "twitter.com", "t.co"].includes(bare) || host === "mobile.twitter.com") return "x";
+  if (["x.com", "twitter.com", "t.co"].includes(bare) || ["mobile.twitter.com", "mobile.x.com"].includes(host)) return "x";
   return "unknown";
 }
 
@@ -41,7 +43,7 @@ export function extractVideoUrl(rawInput) {
   if (bv) return `https://www.bilibili.com/video/${bv[1]}`;
   const av = text.match(AV_RE);
   if (av) return `https://www.bilibili.com/video/av${av[1]}`;
-  throw new Error("No supported video URL found. Provide a link from YouTube, Bilibili, Facebook, Douyin, Xiaohongshu, or X.");
+  throw new Error("No supported video URL found. Provide a link from YouTube, Bilibili, TikTok, Vimeo, Facebook, Douyin, Xiaohongshu, or X.");
 }
 
 export function formatTimestamp(seconds) {

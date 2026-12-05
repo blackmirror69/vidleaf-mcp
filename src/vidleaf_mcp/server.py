@@ -19,7 +19,7 @@ PROMPTS = [
         "title": "Summarize Video with Timestamp Citations",
         "description": "Read a video's transcript via Vidleaf and produce chapter takeaways with verifiable timestamps.",
         "arguments": [
-            {"name": "url", "description": "Public YouTube, Bilibili, Douyin, Xiaohongshu, Facebook, or X video URL.", "required": True},
+            {"name": "url", "description": "Public YouTube, Bilibili, TikTok, Vimeo, Douyin, Xiaohongshu, Facebook, or X video URL.", "required": True},
         ],
     },
 ]
@@ -64,7 +64,7 @@ class McpStdioServer:
                         "instructions": (
                             "Use Vidleaf tools to fetch timestamped transcripts, search exact quotes, "
                             "or build https://vidleaf.app/open?url=... deep-reading links for YouTube, "
-                            "Bilibili, Facebook, Douyin, Xiaohongshu, and X (Twitter) videos."
+                            "Bilibili, TikTok, Vimeo, Facebook, Douyin, Xiaohongshu, and X (Twitter) videos."
                         ),
                     },
                 )
@@ -160,7 +160,7 @@ class McpStdioServer:
         payload = {
             "service": "Vidleaf",
             "website": self.client.base_url,
-            "platforms": ["youtube", "bilibili", "facebook", "douyin", "xiaohongshu", "x"],
+            "platforms": ["youtube", "bilibili", "tiktok", "vimeo", "facebook", "douyin", "xiaohongshu", "x"],
             "locales": ["zh", "zh-Hant", "en", "es", "ja", "pt-BR"],
             "free_caption_reading": True,
             "confirmation_gated_asr": True,

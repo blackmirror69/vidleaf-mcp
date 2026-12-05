@@ -16,8 +16,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="vidleaf-mcp",
         description=(
-            "Vidleaf MCP Server & CLI — read timestamped YouTube, Bilibili, Facebook, Douyin, "
-            "Xiaohongshu, and X (Twitter) transcripts or generate https://vidleaf.app/open links."
+            "Vidleaf MCP Server & CLI — read timestamped YouTube, Bilibili, TikTok, Vimeo, Facebook, "
+            "Douyin, Xiaohongshu, and X (Twitter) transcripts or generate https://vidleaf.app/open links."
         ),
     )
     parser.add_argument("--version", action="version", version=f"vidleaf-mcp {__version__}")

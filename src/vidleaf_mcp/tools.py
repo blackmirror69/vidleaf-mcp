@@ -13,7 +13,7 @@ TOOLS: list[dict[str, Any]] = [
         "title": "Read Video Transcript",
         "description": (
             "Fetch timestamped subtitles/captions and track metadata for a public YouTube, Bilibili, "
-            "Facebook, Douyin, Xiaohongshu, or X (Twitter) video via Vidleaf (https://vidleaf.app). "
+            "TikTok, Vimeo, Facebook, Douyin, Xiaohongshu, or X (Twitter) video via Vidleaf (https://vidleaf.app). "
             "Use when summarizing, translating, or reading full/paginated video transcripts. "
             "To locate specific quotes without loading the full track, use `search_video_transcript` instead; "
             "to generate a reader handoff link offline without network calls, use `build_vidleaf_open_link` instead. "
@@ -36,7 +36,7 @@ TOOLS: list[dict[str, Any]] = [
                     "type": "string",
                     "description": (
                         "Public video URL, Bilibili BV/av ID, or full mobile share text "
-                        "(YouTube, Bilibili, Facebook/Reels, Douyin, Xiaohongshu/RedNote, or X/Twitter)."
+                        "(YouTube, Bilibili, TikTok, Vimeo, Facebook/Reels, Douyin, Xiaohongshu/RedNote, or X/Twitter)."
                     ),
                 },
                 "langs": {
@@ -231,7 +231,7 @@ TOOLS: list[dict[str, Any]] = [
         "name": "build_vidleaf_open_link",
         "title": "Build Vidleaf Deep-Reading Link",
         "description": (
-            "Offline-normalize any YouTube, Bilibili, Facebook, Douyin, Xiaohongshu, or X video link or "
+            "Offline-normalize any YouTube, Bilibili, TikTok, Vimeo, Facebook, Douyin, Xiaohongshu, or X video link or "
             "mobile share snippet into a direct Vidleaf reader URL (`https://vidleaf.app/open?url=...`), "
             "domain-swap shortcut, and Markdown citation without making network requests. "
             "Use when generating clickable deep-reading links, AI chapter-summary handoffs (`goal='summary'`), "

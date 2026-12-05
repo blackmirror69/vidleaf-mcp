@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vidleaf-mcp"
-version = "1.0.0"
-description = "MCP server & CLI to read timestamped YouTube, Bilibili, Douyin, Xiaohongshu, Facebook, and X video transcripts or jump to Vidleaf deep-reading."
+version = "1.1.0"
+description = "MCP server & CLI to read timestamped YouTube, Bilibili, TikTok, Vimeo, Douyin, Xiaohongshu, Facebook, and X video transcripts or jump to Vidleaf deep-reading."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
@@ -19,9 +19,13 @@ keywords = [
   "vidleaf",
   "youtube-transcript",
   "bilibili",
+  "tiktok",
+  "vimeo",
+  "facebook-video",
   "douyin",
   "xiaohongshu",
   "subtitles",
+  "srt",
   "video-to-text",
 ]
 classifiers = [
@@ -44,8 +48,11 @@ Homepage = "https://vidleaf.app"
 Documentation = "https://github.com/blackmirror69/vidleaf-mcp#readme"
 Repository = "https://github.com/blackmirror69/vidleaf-mcp"
 Issues = "https://github.com/blackmirror69/vidleaf-mcp/issues"
+Changelog = "https://github.com/blackmirror69/vidleaf-mcp/blob/main/CHANGELOG.md"
 "YouTube Transcript Tool" = "https://vidleaf.app/en/youtube-transcript"
 "Bilibili Subtitle Extractor" = "https://vidleaf.app/zh/bilibili-transcript"
+"Facebook Video Transcript" = "https://vidleaf.app/en/facebook-video-transcript"
+"SRT Subtitle Converter" = "https://vidleaf.app/en/srt-converter"
 "Public CC BY Transcripts" = "https://vidleaf.app/en/transcripts/"
 
 [project.scripts]

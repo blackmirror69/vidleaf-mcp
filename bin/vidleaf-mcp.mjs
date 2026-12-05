@@ -31,7 +31,7 @@ export class McpStdioServer {
             },
             serverInfo: { name: "vidleaf-mcp", version: VERSION },
             instructions:
-              "Use Vidleaf tools to fetch timestamped transcripts, search exact quotes, or build https://vidleaf.app/open?url=... deep-reading links for YouTube, Bilibili, Facebook, Douyin, Xiaohongshu, and X (Twitter) videos.",
+              "Use Vidleaf tools to fetch timestamped transcripts, search exact quotes, or build https://vidleaf.app/open?url=... deep-reading links for YouTube, Bilibili, TikTok, Vimeo, Facebook, Douyin, Xiaohongshu, and X (Twitter) videos.",
           },
         };
       }
@@ -57,7 +57,7 @@ export class McpStdioServer {
         const payload = {
           service: "Vidleaf",
           website: this.client.baseUrl,
-          platforms: ["youtube", "bilibili", "facebook", "douyin", "xiaohongshu", "x"],
+          platforms: ["youtube", "bilibili", "tiktok", "vimeo", "facebook", "douyin", "xiaohongshu", "x"],
           locales: ["zh", "zh-Hant", "en", "es", "ja", "pt-BR"],
           free_caption_reading: true,
           confirmation_gated_asr: true,

@@ -4,7 +4,7 @@ import { McpStdioServer } from "../bin/vidleaf-mcp.mjs";
 import { VidleafClient, buildOpenUrl, detectPlatform, extractVideoUrl } from "../js/core.mjs";
 import { TOOLS } from "../js/tools.mjs";
 
-test("URL extraction and deep-link generation across 6 platforms", () => {
+test("URL extraction and deep-link generation across 8 platforms", () => {
   assert.equal(extractVideoUrl("BV1GJ411x7h7"), "https://www.bilibili.com/video/BV1GJ411x7h7");
   const dy = extractVideoUrl("7.43 复制打开抖音 https://v.douyin.com/iYAbCdEf/ 看看");
   assert.equal(dy, "https://v.douyin.com/iYAbCdEf/");
@@ -12,6 +12,10 @@ test("URL extraction and deep-link generation across 6 platforms", () => {
   assert.equal(extractVideoUrl("小红书分享 http://xhslink.com/a/123456，复制本条信息"), "http://xhslink.com/a/123456");
   assert.equal(detectPlatform("https://fb.watch/abc123/"), "facebook");
   assert.equal(detectPlatform("https://x.com/OpenAI/status/1800000000000000000"), "x");
+  assert.equal(detectPlatform("https://vm.tiktok.com/ZMabcdefg/"), "tiktok");
+  assert.equal(detectPlatform("https://www.tiktok.com/@creator/video/7300000000000000001"), "tiktok");
+  assert.equal(detectPlatform("https://vimeo.com/76979871"), "vimeo");
+  assert.equal(detectPlatform("https://player.vimeo.com/video/76979871"), "vimeo");
 
   const link = buildOpenUrl("https://www.youtube.com/watch?v=UF8uR6Z6KLc", { goal: "summary", locale: "en", startSeconds: 90 });
   assert.equal(link.domain_swap_url, "https://vidleaf.app/watch?v=UF8uR6Z6KLc&t=90");

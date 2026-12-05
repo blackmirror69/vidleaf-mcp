@@ -3,7 +3,7 @@
     {
       "name": "read_video_transcript",
       "title": "Read Video Transcript",
-      "description": "Fetch timestamped subtitles/captions and track metadata for a public YouTube, Bilibili, Facebook, Douyin, Xiaohongshu, or X (Twitter) video via Vidleaf (https://vidleaf.app). Use when summarizing, translating, or reading full/paginated video transcripts. To locate specific quotes without loading the full track, use `search_video_transcript` instead; to generate a reader handoff link offline without network calls, use `build_vidleaf_open_link` instead. Never triggers paid audio transcription automatically: captionless videos return `status='asr_confirmation_required'` with an `open_url` where the user can confirm speech-to-text.",
+      "description": "Fetch timestamped subtitles/captions and track metadata for a public YouTube, Bilibili, TikTok, Vimeo, Facebook, Douyin, Xiaohongshu, or X (Twitter) video via Vidleaf (https://vidleaf.app). Use when summarizing, translating, or reading full/paginated video transcripts. To locate specific quotes without loading the full track, use `search_video_transcript` instead; to generate a reader handoff link offline without network calls, use `build_vidleaf_open_link` instead. Never triggers paid audio transcription automatically: captionless videos return `status='asr_confirmation_required'` with an `open_url` where the user can confirm speech-to-text.",
       "annotations": {
         "title": "Read Video Transcript",
         "readOnlyHint": true,
@@ -20,7 +20,7 @@
         "properties": {
           "url": {
             "type": "string",
-            "description": "Public video URL, Bilibili BV/av ID, or full mobile share text (YouTube, Bilibili, Facebook/Reels, Douyin, Xiaohongshu/RedNote, or X/Twitter)."
+            "description": "Public video URL, Bilibili BV/av ID, or full mobile share text (YouTube, Bilibili, TikTok, Vimeo, Facebook/Reels, Douyin, Xiaohongshu/RedNote, or X/Twitter)."
           },
           "langs": {
             "type": "array",
@@ -410,7 +410,7 @@
     {
       "name": "build_vidleaf_open_link",
       "title": "Build Vidleaf Deep-Reading Link",
-      "description": "Offline-normalize any YouTube, Bilibili, Facebook, Douyin, Xiaohongshu, or X video link or mobile share snippet into a direct Vidleaf reader URL (`https://vidleaf.app/open?url=...`), domain-swap shortcut, and Markdown citation without making network requests. Use when generating clickable deep-reading links, AI chapter-summary handoffs (`goal='summary'`), or Obsidian/Notion citations. To fetch actual subtitle text, use `read_video_transcript` instead.",
+      "description": "Offline-normalize any YouTube, Bilibili, TikTok, Vimeo, Facebook, Douyin, Xiaohongshu, or X video link or mobile share snippet into a direct Vidleaf reader URL (`https://vidleaf.app/open?url=...`), domain-swap shortcut, and Markdown citation without making network requests. Use when generating clickable deep-reading links, AI chapter-summary handoffs (`goal='summary'`), or Obsidian/Notion citations. To fetch actual subtitle text, use `read_video_transcript` instead.",
       "annotations": {
         "title": "Build Vidleaf Deep-Reading Link",
         "readOnlyHint": true,
@@ -510,7 +510,7 @@
       "arguments": [
         {
           "name": "url",
-          "description": "Public YouTube, Bilibili, Douyin, Xiaohongshu, Facebook, or X video URL.",
+          "description": "Public YouTube, Bilibili, TikTok, Vimeo, Douyin, Xiaohongshu, Facebook, or X video URL.",
           "required": true
         }
       ]

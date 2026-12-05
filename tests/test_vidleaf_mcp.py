@@ -68,7 +68,7 @@ class FakeClient(VidleafClient):
 
 
 class VidleafMcpTests(unittest.TestCase):
-    def test_url_extraction_across_six_platforms(self) -> None:
+    def test_url_extraction_across_eight_platforms(self) -> None:
         self.assertEqual(extract_video_url("BV1GJ411x7h7"), "https://www.bilibili.com/video/BV1GJ411x7h7")
         douyin = extract_video_url("7.43 复制打开抖音，看看【作品】https://v.douyin.com/iYAbCdEf/ 快来！")
         self.assertEqual(douyin, "https://v.douyin.com/iYAbCdEf/")
@@ -76,8 +76,15 @@ class VidleafMcpTests(unittest.TestCase):
         xhs = extract_video_url("小红书分享 http://xhslink.com/a/123456，复制本条信息")
         self.assertEqual(xhs, "http://xhslink.com/a/123456")
         self.assertEqual(detect_platform(xhs), "xiaohongshu")
+        self.assertEqual(detect_platform("https://www.rednote.com/explore/665544332211009988776655"), "xiaohongshu")
         self.assertEqual(detect_platform("https://fb.watch/xyz123/"), "facebook")
         self.assertEqual(detect_platform("https://x.com/OpenAI/status/1800000000000000000"), "x")
+        tt = extract_video_url("Check out this TikTok https://vm.tiktok.com/ZMabcdefg/!")
+        self.assertEqual(tt, "https://vm.tiktok.com/ZMabcdefg/")
+        self.assertEqual(detect_platform(tt), "tiktok")
+        self.assertEqual(detect_platform("https://www.tiktok.com/@creator/video/7300000000000000001"), "tiktok")
+        self.assertEqual(detect_platform("https://vimeo.com/76979871"), "vimeo")
+        self.assertEqual(detect_platform("https://player.vimeo.com/video/76979871"), "vimeo")
 
     def test_build_open_url_and_domain_swap(self) -> None:
         res = build_open_url("https://www.youtube.com/watch?v=UF8uR6Z6KLc", goal="summary", locale="en", start_seconds=90)
