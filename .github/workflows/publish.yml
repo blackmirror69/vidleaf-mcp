@@ -34,18 +34,23 @@ jobs:
           python -m pip install --upgrade pip build
           python -m unittest discover -s tests -p "test_*.py" -v
           npm test
-          python -m build
-          npm pack --pack-destination dist
+          python -m build --outdir dist-pypi
+          mkdir -p dist-npm
+          npm pack --pack-destination dist-npm
       - uses: actions/upload-artifact@v4
         with:
-          name: release-packages
-          path: dist/*
+          name: pypi-packages
+          path: dist-pypi/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-packages
+          path: dist-npm/*
       - name: Attach packages to GitHub Release
         if: github.event_name == 'release'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release upload "${{ github.event.release.tag_name }}" dist/* --clobber
+          gh release upload "${{ github.event.release.tag_name }}" dist-pypi/* dist-npm/* --clobber
 
   publish-pypi:
     needs: build-and-attach
@@ -59,13 +64,22 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: release-packages
-          path: dist
-      - name: Publish to PyPI
-        continue-on-error: true
+          name: pypi-packages
+          path: dist-pypi
+      - name: Publish to PyPI (OIDC Trusted Publishing)
+        if: ${{ secrets.PYPI_API_TOKEN == '' }}
+        continue-on-error: ${{ github.event_name == 'release' }}
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
-          packages-dir: dist/
+          packages-dir: dist-pypi/
+          skip-existing: true
+      - name: Publish to PyPI (API Token fallback)
+        if: ${{ secrets.PYPI_API_TOKEN != '' }}
+        continue-on-error: ${{ github.event_name == 'release' }}
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          password: ${{ secrets.PYPI_API_TOKEN }}
+          packages-dir: dist-pypi/
           skip-existing: true
 
   publish-npm:
@@ -84,9 +98,21 @@ jobs:
         with:
           node-version: "22"
           registry-url: "https://registry.npmjs.org"
+      - name: Upgrade npm for OIDC Trusted Publishing support
+        run: npm install -g npm@latest
       - name: Publish to npm
-        continue-on-error: true
+        continue-on-error: ${{ github.event_name == 'release' }}
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_TOKEN_SECRET: ${{ secrets.NPM_TOKEN }}
         run: |
-          npm publish --access public --provenance
+          PKG_VER="$(node -p "require('./package.json').version")"
+          if npm view "vidleaf-mcp@${PKG_VER}" version >/dev/null 2>&1; then
+            echo "vidleaf-mcp@${PKG_VER} already exists on npm; skipping."
+            exit 0
+          fi
+          if [ -n "${NPM_TOKEN_SECRET}" ]; then
+            NODE_AUTH_TOKEN="${NPM_TOKEN_SECRET}" npm publish --access public --provenance
+          else
+            rm -f "${NPM_CONFIG_USERCONFIG:-$HOME/.npmrc}"
+            npm publish --access public --provenance
+          fi
