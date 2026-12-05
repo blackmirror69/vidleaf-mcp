@@ -67,18 +67,9 @@ jobs:
           name: pypi-packages
           path: dist-pypi
       - name: Publish to PyPI (OIDC Trusted Publishing)
-        if: ${{ secrets.PYPI_API_TOKEN == '' }}
         continue-on-error: ${{ github.event_name == 'release' }}
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
-          packages-dir: dist-pypi/
-          skip-existing: true
-      - name: Publish to PyPI (API Token fallback)
-        if: ${{ secrets.PYPI_API_TOKEN != '' }}
-        continue-on-error: ${{ github.event_name == 'release' }}
-        uses: pypa/gh-action-pypi-publish@release/v1
-        with:
-          password: ${{ secrets.PYPI_API_TOKEN }}
           packages-dir: dist-pypi/
           skip-existing: true
 
