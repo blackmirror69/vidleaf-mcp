@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "vidleaf-mcp",
   "display_name": "Vidleaf Video Transcript MCP",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Read timestamped YouTube, Bilibili, TikTok, Vimeo, Douyin, Xiaohongshu, Facebook, and X video transcripts or jump to Vidleaf deep-reading.",
   "author": {
     "name": "Vidleaf",

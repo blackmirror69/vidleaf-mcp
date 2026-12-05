@@ -2,6 +2,7 @@
 
 <!-- mcp-name: io.github.blackmirror69/vidleaf-mcp -->
 
+[![PyPI](https://img.shields.io/pypi/v/vidleaf-mcp?color=0f766e)](https://pypi.org/project/vidleaf-mcp/)
 [![Glama Score](https://glama.ai/mcp/servers/blackmirror69/vidleaf-mcp/badges/score.svg)](https://glama.ai/mcp/servers/blackmirror69/vidleaf-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Vidleaf](https://img.shields.io/badge/Web_Reader-vidleaf.app-0f766e)](https://vidleaf.app/en/)
@@ -25,7 +26,22 @@ Most LLM chat apps cannot natively read **Bilibili subtitles** (BV IDs, `b23.tv`
 
 ## Quick Setup (Claude Desktop / Cursor / Cherry Studio / Windsurf)
 
-### Option A: `npx` (Node.js — zero install directly from GitHub)
+### Option A: `uvx` (PyPI short package name — zero install)
+
+```json
+{
+  "mcpServers": {
+    "vidleaf": {
+      "command": "uvx",
+      "args": ["vidleaf-mcp"]
+    }
+  }
+}
+```
+
+*(Also installable via `pip install vidleaf-mcp` or `pipx install vidleaf-mcp` from [PyPI](https://pypi.org/project/vidleaf-mcp/).)*
+
+### Option B: `npx` (Node.js — zero install directly from GitHub)
 
 ```json
 {
@@ -33,19 +49,6 @@ Most LLM chat apps cannot natively read **Bilibili subtitles** (BV IDs, `b23.tv`
     "vidleaf": {
       "command": "npx",
       "args": ["-y", "github:blackmirror69/vidleaf-mcp"]
-    }
-  }
-}
-```
-
-### Option B: `uvx` (Python — zero install directly from GitHub)
-
-```json
-{
-  "mcpServers": {
-    "vidleaf": {
-      "command": "uvx",
-      "args": ["--from", "git+https://github.com/blackmirror69/vidleaf-mcp", "vidleaf-mcp"]
     }
   }
 }
@@ -76,8 +79,8 @@ docker build -t vidleaf-mcp https://github.com/blackmirror69/vidleaf-mcp.git
 
 ### Cherry Studio / Claude Code / Codex CLI
 
-- **Claude Code**: `claude mcp add vidleaf -- npx -y github:blackmirror69/vidleaf-mcp`
-- **Cherry Studio**: Settings → MCP Servers → Add Server → Type `STDIO`, Command `npx`, Args `-y github:blackmirror69/vidleaf-mcp`.
+- **Claude Code**: `claude mcp add vidleaf -- uvx vidleaf-mcp` (or Node: `claude mcp add vidleaf -- npx -y github:blackmirror69/vidleaf-mcp`)
+- **Cherry Studio**: Settings → MCP Servers → Add Server → Type `STDIO`, Command `uvx`, Args `vidleaf-mcp` (or Command `npx`, Args `-y github:blackmirror69/vidleaf-mcp`).
 
 ---
 

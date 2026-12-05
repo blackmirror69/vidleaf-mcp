@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vidleaf-mcp"
-version = "1.1.0"
+version = "1.1.1"
 description = "MCP server & CLI to read timestamped YouTube, Bilibili, TikTok, Vimeo, Douyin, Xiaohongshu, Facebook, and X video transcripts or jump to Vidleaf deep-reading."
 readme = "README.md"
 license = "MIT"

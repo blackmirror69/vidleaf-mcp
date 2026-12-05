@@ -4,6 +4,12 @@ All notable changes to `vidleaf-mcp` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-05
+
+### Added
+- **Official PyPI short package name (`vidleaf-mcp`)**: Published `vidleaf-mcp` on [PyPI](https://pypi.org/project/vidleaf-mcp/) via GitHub OIDC Trusted Publishing (`uvx vidleaf-mcp` / `pip install vidleaf-mcp`), and added the `pypi` package entry alongside `.mcpb` in `server.json` for the Official MCP Registry.
+- Hardened `.github/workflows/publish.yml` to isolate Python `.whl`/`.tar.gz` and npm `.tgz` build artifacts, sequence Official MCP Registry publishing after PyPI upload, and normalize `package.json` `bin` entries.
+
 ## [1.1.0] - 2026-12-05
 
 ### Added

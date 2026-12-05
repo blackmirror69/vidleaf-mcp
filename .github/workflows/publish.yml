@@ -107,3 +107,25 @@ jobs:
             rm -f "${NPM_CONFIG_USERCONFIG:-$HOME/.npmrc}"
             npm publish --access public --provenance
           fi
+
+  publish-mcp-registry:
+    needs: [build-and-attach, publish-pypi]
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.21
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download mcp-publisher and publish to Official MCP Registry
+        run: |
+          set -euo pipefail
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          tar xzf "$archive" mcp-publisher
+          rm -f "$archive"
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish

@@ -1,5 +1,6 @@
 # Vidleaf MCP Server 与命令行工具（`vidleaf-mcp`）
 
+[![PyPI](https://img.shields.io/pypi/v/vidleaf-mcp?color=0f766e)](https://pypi.org/project/vidleaf-mcp/)
 [![Glama Score](https://glama.ai/mcp/servers/blackmirror69/vidleaf-mcp/badges/score.svg)](https://glama.ai/mcp/servers/blackmirror69/vidleaf-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Vidleaf](https://img.shields.io/badge/在线阅读工作台-vidleaf.app-0f766e)](https://vidleaf.app/)
@@ -23,7 +24,22 @@
 
 ## 一键接入配置（Claude / Cursor / Cherry Studio）
 
-### 方式一：`npx`（Node.js 生态，免预装直连）
+### 方式一：`uvx`（PyPI 官方短包名，免预装一行直连）
+
+```json
+{
+  "mcpServers": {
+    "vidleaf": {
+      "command": "uvx",
+      "args": ["vidleaf-mcp"]
+    }
+  }
+}
+```
+
+*（亦可直接执行 `pip install vidleaf-mcp` 或 `pipx install vidleaf-mcp`，包主页：[pypi.org/project/vidleaf-mcp](https://pypi.org/project/vidleaf-mcp/)。）*
+
+### 方式二：`npx`（Node.js 生态，免预装直连）
 
 ```json
 {
@@ -31,19 +47,6 @@
     "vidleaf": {
       "command": "npx",
       "args": ["-y", "github:blackmirror69/vidleaf-mcp"]
-    }
-  }
-}
-```
-
-### 方式二：`uvx`（Python 生态，免预装直连）
-
-```json
-{
-  "mcpServers": {
-    "vidleaf": {
-      "command": "uvx",
-      "args": ["--from", "git+https://github.com/blackmirror69/vidleaf-mcp", "vidleaf-mcp"]
     }
   }
 }
@@ -70,8 +73,8 @@ docker build -t vidleaf-mcp https://github.com/blackmirror69/vidleaf-mcp.git
 }
 ```
 
-- **Claude Code 一行命令添加**：`claude mcp add vidleaf -- npx -y github:blackmirror69/vidleaf-mcp`
-- **Cherry Studio 配置**：设置 → MCP 服务器 → 添加服务器 → 类型选 `STDIO`，命令填 `npx`，参数填 `-y github:blackmirror69/vidleaf-mcp`。
+- **Claude Code 一行命令添加**：`claude mcp add vidleaf -- uvx vidleaf-mcp`（或 Node：`claude mcp add vidleaf -- npx -y github:blackmirror69/vidleaf-mcp`）
+- **Cherry Studio 配置**：设置 → MCP 服务器 → 添加服务器 → 类型选 `STDIO`，命令填 `uvx`，参数填 `vidleaf-mcp`（或命令填 `npx`，参数填 `-y github:blackmirror69/vidleaf-mcp`）。
 
 ---
 

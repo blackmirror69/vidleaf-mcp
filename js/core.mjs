@@ -1,6 +1,6 @@
 // Zero-dependency Node 18+ URL normalizer & Vidleaf HTTP client.
 
-export const VERSION = "1.1.0";
+export const VERSION = "1.1.1";
 export const DEFAULT_BASE_URL = "https://vidleaf.app";
 export const ALLOWED_LOCALES = ["zh", "zh-Hant", "en", "pt-BR", "ja", "es"];
 export const ALLOWED_GOALS = ["transcript", "summary"];
