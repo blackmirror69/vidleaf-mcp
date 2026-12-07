@@ -4,6 +4,17 @@ All notable changes to `vidleaf-mcp` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-07
+
+### Added
+- **Mobile `bilibili://` deep-link & `h5awaken` unwrapping**: Both Python and Node.js parsers now normalize `bilibili://video/<BV|av|aid>` mobile deep links (including base64 `h5awaken` `open_app_url` episode `?p=` and millisecond `start_progress` timestamps up to 8,192 characters).
+- **Schemeless bare domain URL extraction**: Automatically repairs bare video links missing `https://` (such as `bilibili.com/video/BV1GJ411x7h7?p=2`, `youtu.be/...`, `b23.tv/...`, `v.douyin.com/...`, `vm.tiktok.com/...`, `vimeo.com/...`) while preserving episode and timestamp query parameters.
+- Synced 6-locale dedicated tool links (TikTok, Vimeo, YouTube Shorts, Video Subtitle Translator, Bilibili Video Summarizer, English Douyin/RedNote extractors, Bilibili SRT guide, and 100 full CC BY lecture transcripts across 6 languages).
+
+### Fixed
+- **CJK-glued `BV`/`av` extraction in Python 3**: Replaced Unicode `\b` word boundaries in `src/vidleaf_mcp/urls.py` with ASCII-alphanumeric lookarounds so Chinese prompts without spaces (e.g. `"帮我读这个BV1GJ411x7h7视频"` or `"看下BV1GJ411x7h7?p=3第三集"`) extract cleanly in both Python and Node.js.
+- **Glued CJK / Markdown bracket URL stopping**: Excluded `[` and `]` from `https?://` token scanning so mobile share copy and Markdown links with glued Chinese text or brackets never leak trailing characters into extracted URLs.
+
 ## [1.1.1] - 2026-12-05
 
 ### Added

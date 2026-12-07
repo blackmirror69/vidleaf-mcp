@@ -1,14 +1,81 @@
 // Zero-dependency Node 18+ URL normalizer & Vidleaf HTTP client.
 
-export const VERSION = "1.1.1";
+export const VERSION = "1.2.0";
 export const DEFAULT_BASE_URL = "https://vidleaf.app";
 export const ALLOWED_LOCALES = ["zh", "zh-Hant", "en", "pt-BR", "ja", "es"];
 export const ALLOWED_GOALS = ["transcript", "summary"];
+const MAX_SHARE_INPUT = 4096;
+const MAX_BILI_DEEP_LINK_INPUT = 8192;
 
-const URL_RE = /https?:\/\/[A-Za-z0-9\-._~:/?#[\]@!$&'*+,;=%]+/gi;
-const BV_RE = /\b(BV[0-9A-Za-z]{10})\b/;
-const AV_RE = /\bav([1-9][0-9]{0,19})\b/i;
-const TRAILING_PUNCT_RE = /[.,;:!?，。；：！？、)】》’”'"\]]+$/;
+const URL_RE = /https?:\/\/[A-Za-z0-9\-._~:/?#@!$&'*+,;=%]+/gi;
+const BILI_DEEP_RE = /bilibili:\/\/video\/(BV[0-9A-Za-z]{10}|av[1-9][0-9]{0,19}|[1-9][0-9]{0,19})(?:[/?#]([A-Za-z0-9\-._~:/?#@!$&'*+,;=%]*))?/i;
+const BARE_HOST_URL_RE = /(?<![A-Za-z0-9@:/\\?=#%.-])(?:\/\/)?((?:(?:www|m|mobile|music|player|vm|vt|web|v)\.)?(?:youtube\.com|youtu\.be|youtube-nocookie\.com|bilibili\.com|b23\.tv|bilibili\.tv|biliintl\.com|bili\.im|bili2233\.cn|tiktok\.com|vimeo\.com|douyin\.com|iesdouyin\.com|xiaohongshu\.com|rednote\.com|xhslink\.com|xhslink\.cn|facebook\.com|fb\.watch|fb\.com|x\.com|twitter\.com|t\.co)\/[A-Za-z0-9\-._~:/?#@!$&'*+,;=%]+)/gi;
+const BV_RE = /(?<![A-Za-z0-9])(BV[0-9A-Za-z]{10})(?:(?:\/p=|[?&]p=)([1-9][0-9]{0,3}))?(?![A-Za-z0-9])/;
+const AV_RE = /(?<![A-Za-z0-9])av([1-9][0-9]{0,19})(?:(?:\/p=|[?&]p=)([1-9][0-9]{0,3}))?(?![0-9])/i;
+const TRAILING_PUNCT_RE = /[.,;:!?']+$/;
+
+function parseValidPart(rawP) {
+  if (!rawP || !/^[1-9][0-9]{0,3}$/.test(rawP)) return null;
+  const n = Number(rawP);
+  return n >= 1 && n <= 1000 ? n : null;
+}
+
+function extractH5AwakenPart(queryStr) {
+  const params = new URLSearchParams(queryStr);
+  const vals = params.getAll("h5awaken").filter(Boolean);
+  if (vals.length !== 1) return null;
+  let raw = vals[0].trim();
+  if (raw.includes("%")) {
+    try { raw = decodeURIComponent(raw).trim(); } catch { return null; }
+  }
+  let b64 = raw.replace(/ /g, "+").replace(/-/g, "+").replace(/_/g, "/");
+  if (!b64 || b64.length % 4 === 1 || !/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) return null;
+  b64 += "=".repeat((4 - (b64.length % 4)) % 4);
+  let decoded = "";
+  try {
+    decoded = Buffer.from(b64, "base64").toString("utf8").trim();
+  } catch {
+    return null;
+  }
+  let openUrl = "";
+  if (decoded.startsWith("{")) {
+    try {
+      const obj = JSON.parse(decoded);
+      if (obj && typeof obj.open_app_url === "string") openUrl = obj.open_app_url.trim();
+    } catch { return null; }
+  } else {
+    const inner = new URLSearchParams(decoded.replace(/^\?/, ""));
+    const openVals = inner.getAll("open_app_url").map((v) => v.trim()).filter(Boolean);
+    if (openVals.length === 1) openUrl = openVals[0];
+  }
+  if (/^https?%3a/i.test(openUrl)) {
+    try { openUrl = decodeURIComponent(openUrl).trim(); } catch { return null; }
+  }
+  if (!openUrl) return null;
+  try {
+    const u = new URL(openUrl);
+    const pVals = u.searchParams.getAll("p");
+    return pVals.length === 1 ? parseValidPart(pVals[0]) : null;
+  } catch {
+    return null;
+  }
+}
+
+function resolveBiliDeepLink(rawId, tail) {
+  const lower = rawId.toLowerCase();
+  const vid = lower.startsWith("bv") ? `BV${rawId.slice(2)}` : (lower.startsWith("av") ? `av${rawId.slice(2)}` : `av${rawId}`);
+  const queryStr = tail ? tail.split("#", 1)[0].replace(/^[/?]+/, "") : "";
+  const params = new URLSearchParams(queryStr);
+  const pVals = params.getAll("p").map((v) => v.trim()).filter(Boolean);
+  const part = pVals.length === 1 ? parseValidPart(pVals[0]) : extractH5AwakenPart(queryStr);
+  const out = [];
+  if (part && part > 1) out.push(`p=${part}`);
+  const tVal = (params.get("t") || "").trim();
+  const spVal = (params.get("start_progress") || "").trim();
+  if (/^[0-9]+$/.test(tVal) && Number(tVal) > 0) out.push(`t=${tVal}`);
+  else if (/^[0-9]+$/.test(spVal) && Number(spVal) >= 1000) out.push(`t=${Math.floor(Number(spVal) / 1000)}`);
+  return `https://www.bilibili.com/video/${vid}${out.length ? `?${out.join("&")}` : ""}`;
+}
 
 export function detectPlatform(rawUrl) {
   let host = "";
@@ -32,17 +99,34 @@ export function detectPlatform(rawUrl) {
 export function extractVideoUrl(rawInput) {
   const text = String(rawInput || "").trim();
   if (!text) throw new Error("Video URL or share text cannot be empty.");
-  if (text.length > 4096) throw new Error("Input exceeds 4096 characters; pass a single video URL or share snippet.");
+  const hasBiliDeep = text.toLowerCase().includes("bilibili://video/");
+  const limit = hasBiliDeep ? MAX_BILI_DEEP_LINK_INPUT : MAX_SHARE_INPUT;
+  if (text.length > limit) throw new Error(`Input exceeds ${limit} characters; pass a single video URL or share snippet.`);
+
+  if (hasBiliDeep) {
+    const dm = text.match(BILI_DEEP_RE);
+    if (dm) return resolveBiliDeepLink(dm[1], (dm[2] || "").replace(TRAILING_PUNCT_RE, ""));
+  }
 
   const matches = Array.from(text.matchAll(URL_RE), (m) => m[0].replace(TRAILING_PUNCT_RE, ""));
   if (matches.length > 0) {
     const supported = matches.find((u) => detectPlatform(u) !== "unknown");
     return supported || matches[0];
   }
+  for (const bm of text.matchAll(BARE_HOST_URL_RE)) {
+    const candidate = `https://${bm[1].replace(TRAILING_PUNCT_RE, "")}`;
+    if (detectPlatform(candidate) !== "unknown") return candidate;
+  }
   const bv = text.match(BV_RE);
-  if (bv) return `https://www.bilibili.com/video/${bv[1]}`;
+  if (bv) {
+    const part = parseValidPart(bv[2]);
+    return `https://www.bilibili.com/video/${bv[1]}${part && part > 1 ? `?p=${part}` : ""}`;
+  }
   const av = text.match(AV_RE);
-  if (av) return `https://www.bilibili.com/video/av${av[1]}`;
+  if (av) {
+    const part = parseValidPart(av[2]);
+    return `https://www.bilibili.com/video/av${av[1]}${part && part > 1 ? `?p=${part}` : ""}`;
+  }
   throw new Error("No supported video URL found. Provide a link from YouTube, Bilibili, TikTok, Vimeo, Facebook, Douyin, Xiaohongshu, or X.");
 }
 

@@ -1,6 +1,6 @@
 {
   "name": "vidleaf-mcp",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "mcpName": "io.github.blackmirror69/vidleaf-mcp",
   "description": "MCP server & CLI to read timestamped YouTube, Bilibili, TikTok, Vimeo, Douyin, Xiaohongshu, Facebook, and X video transcripts or jump to Vidleaf deep-reading.",
   "type": "module",
@@ -39,6 +39,8 @@
     "model-context-protocol",
     "vidleaf",
     "youtube-transcript",
+    "youtube-shorts",
+    "subtitle-translator",
     "bilibili",
     "tiktok",
     "vimeo",

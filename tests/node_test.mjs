@@ -16,6 +16,19 @@ test("URL extraction and deep-link generation across 8 platforms", () => {
   assert.equal(detectPlatform("https://www.tiktok.com/@creator/video/7300000000000000001"), "tiktok");
   assert.equal(detectPlatform("https://vimeo.com/76979871"), "vimeo");
   assert.equal(detectPlatform("https://player.vimeo.com/video/76979871"), "vimeo");
+  assert.equal(extractVideoUrl("帮我读这个BV1GJ411x7h7视频"), "https://www.bilibili.com/video/BV1GJ411x7h7");
+  assert.equal(extractVideoUrl("看下BV1GJ411x7h7?p=3第三集"), "https://www.bilibili.com/video/BV1GJ411x7h7?p=3");
+  assert.equal(extractVideoUrl("总结av170001的内容"), "https://www.bilibili.com/video/av170001");
+  assert.equal(extractVideoUrl("https://v.douyin.com/iYAbCdEf/复制此链接打开抖音"), "https://v.douyin.com/iYAbCdEf/");
+  assert.equal(extractVideoUrl("[B站公开课](https://b23.tv/abc123)"), "https://b23.tv/abc123");
+  assert.equal(extractVideoUrl("bilibili.com/video/BV1GJ411x7h7?p=2"), "https://bilibili.com/video/BV1GJ411x7h7?p=2");
+  assert.equal(extractVideoUrl("youtu.be/UF8uR6Z6KLc?t=45"), "https://youtu.be/UF8uR6Z6KLc?t=45");
+  const b64Awaken = "eyJvcGVuX2FwcF91cmwiOiJodHRwczovL3d3dy5iaWxpYmlsaS5jb20vdmlkZW8vQlYxR0o0MTF4N2g3P3A9NCJ9";
+  assert.equal(
+    extractVideoUrl(`bilibili://video/BV1GJ411x7h7?h5awaken=${b64Awaken}&start_progress=65000`),
+    "https://www.bilibili.com/video/BV1GJ411x7h7?p=4&t=65"
+  );
+  assert.equal(extractVideoUrl("bilibili://video/170001?p=2"), "https://www.bilibili.com/video/av170001?p=2");
 
   const link = buildOpenUrl("https://www.youtube.com/watch?v=UF8uR6Z6KLc", { goal: "summary", locale: "en", startSeconds: 90 });
   assert.equal(link.domain_swap_url, "https://vidleaf.app/watch?v=UF8uR6Z6KLc&t=90");

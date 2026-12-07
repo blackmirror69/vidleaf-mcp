@@ -85,6 +85,20 @@ class VidleafMcpTests(unittest.TestCase):
         self.assertEqual(detect_platform("https://www.tiktok.com/@creator/video/7300000000000000001"), "tiktok")
         self.assertEqual(detect_platform("https://vimeo.com/76979871"), "vimeo")
         self.assertEqual(detect_platform("https://player.vimeo.com/video/76979871"), "vimeo")
+        # CJK-glued BV/av IDs, glued trailing Chinese/brackets, schemeless URLs, and bilibili:// deep links
+        self.assertEqual(extract_video_url("帮我读这个BV1GJ411x7h7视频"), "https://www.bilibili.com/video/BV1GJ411x7h7")
+        self.assertEqual(extract_video_url("看下BV1GJ411x7h7?p=3第三集"), "https://www.bilibili.com/video/BV1GJ411x7h7?p=3")
+        self.assertEqual(extract_video_url("总结av170001的内容"), "https://www.bilibili.com/video/av170001")
+        self.assertEqual(extract_video_url("https://v.douyin.com/iYAbCdEf/复制此链接打开抖音"), "https://v.douyin.com/iYAbCdEf/")
+        self.assertEqual(extract_video_url("[B站公开课](https://b23.tv/abc123)"), "https://b23.tv/abc123")
+        self.assertEqual(extract_video_url("bilibili.com/video/BV1GJ411x7h7?p=2"), "https://bilibili.com/video/BV1GJ411x7h7?p=2")
+        self.assertEqual(extract_video_url("youtu.be/UF8uR6Z6KLc?t=45"), "https://youtu.be/UF8uR6Z6KLc?t=45")
+        b64_awaken = "eyJvcGVuX2FwcF91cmwiOiJodHRwczovL3d3dy5iaWxpYmlsaS5jb20vdmlkZW8vQlYxR0o0MTF4N2g3P3A9NCJ9"
+        self.assertEqual(
+            extract_video_url(f"bilibili://video/BV1GJ411x7h7?h5awaken={b64_awaken}&start_progress=65000"),
+            "https://www.bilibili.com/video/BV1GJ411x7h7?p=4&t=65",
+        )
+        self.assertEqual(extract_video_url("bilibili://video/170001?p=2"), "https://www.bilibili.com/video/av170001?p=2")
 
     def test_build_open_url_and_domain_swap(self) -> None:
         res = build_open_url("https://www.youtube.com/watch?v=UF8uR6Z6KLc", goal="summary", locale="en", start_seconds=90)
