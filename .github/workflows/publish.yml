@@ -122,6 +122,16 @@ jobs:
       - name: Download mcp-publisher and publish to Official MCP Registry
         run: |
           set -euo pipefail
+          pkg_ver="$(python3 -c "import json; print(json.load(open('server.json'))['version'])")"
+          for i in $(seq 1 24); do
+            if curl -fsSL "https://pypi.org/pypi/vidleaf-mcp/${pkg_ver}/json" >/dev/null 2>&1 && \
+               curl -fsSL "https://registry.npmjs.org/vidleaf-mcp/${pkg_ver}" >/dev/null 2>&1; then
+              echo "Verified vidleaf-mcp@${pkg_ver} indexed on both PyPI and npm."
+              break
+            fi
+            echo "Waiting for PyPI/npm CDN indexing (${i}/24)..."
+            sleep 10
+          done
           archive="mcp-publisher_linux_amd64.tar.gz"
           base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
           curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
