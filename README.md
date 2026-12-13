@@ -3,24 +3,25 @@
 <!-- mcp-name: io.github.blackmirror69/vidleaf-mcp -->
 
 [![PyPI](https://img.shields.io/pypi/v/vidleaf-mcp?color=0f766e)](https://pypi.org/project/vidleaf-mcp/)
+[![npm](https://img.shields.io/npm/v/vidleaf-mcp?color=0f766e)](https://www.npmjs.com/package/vidleaf-mcp)
 [![Glama Score](https://glama.ai/mcp/servers/blackmirror69/vidleaf-mcp/badges/score.svg)](https://glama.ai/mcp/servers/blackmirror69/vidleaf-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Vidleaf](https://img.shields.io/badge/Web_Reader-vidleaf.app-0f766e)](https://vidleaf.app/en/)
 
 **[English](README.md)** · **[简体中文](README.zh-CN.md)** · **[Changelog](CHANGELOG.md)**
 
-Zero-dependency **Model Context Protocol (MCP) server and CLI** for reading timestamped transcripts, searching exact quotes, and opening deep-reading sessions from **YouTube, Bilibili, TikTok, Vimeo, Facebook (Videos & Reels), Douyin, Xiaohongshu (RedNote), and X (Twitter)** via **[Vidleaf](https://vidleaf.app/en/)**.
+Zero-dependency **Model Context Protocol (MCP) server and CLI** for reading timestamped transcripts, searching exact quotes, and opening deep-reading sessions across **14 video and podcast platforms** — **YouTube, Bilibili, TikTok, Vimeo, Facebook (Videos & Reels), Douyin, Xiaohongshu (RedNote), X (Twitter), Xiaoyuzhou, Ximalaya, Apple Podcasts, public Podcast RSS, Toutiao / Xigua Video, and CCTV** — via **[Vidleaf](https://vidleaf.app/en/)**.
 
-Most LLM chat apps cannot natively read **Bilibili subtitles** (BV IDs, `b23.tv`, multi-part `?p=` courses, Bangumi), unwrap **TikTok / Douyin / Xiaohongshu mobile share copy**, or safely fall back when a video has **no captions**. `vidleaf-mcp` bridges that gap in **Claude Desktop, Cursor, Cherry Studio, Windsurf, Cline, ChatGPT / Codex, and terminal workflows** with zero API keys required for caption reading.
+Most LLM chat apps cannot natively read **Bilibili multi-part `?p=` courses & Bangumi**, load **Podcasting 2.0 `<podcast:transcript>` RSS episodes**, unwrap **Apple Podcasts / Xiaoyuzhou / Douyin / Xiaohongshu mobile share copy** and single-hop interstitial redirectors (`link.zhihu.com`, `weibo.cn/sinaurl`, `google.com/url`, etc.), or safely hand off when an episode has **no captions**. `vidleaf-mcp` bridges that gap in **Claude Desktop, Cursor, Cherry Studio, Windsurf, Cline, ChatGPT / Codex, and terminal workflows** with zero API keys required for caption reading.
 
 ---
 
 ## Why `vidleaf-mcp`?
 
-- **8 Video Platforms, 1 Unified Schema**: Works across [YouTube](https://vidleaf.app/en/youtube-transcript) (including [YouTube Shorts](https://vidleaf.app/en/youtube-shorts-transcript)), [Bilibili](https://vidleaf.app/en/bilibili-transcript) (`BV...` including CJK-glued `BV` IDs, `bilibili://` mobile share links, `b23.tv`, `?p=N`, Bangumi & Courses), [TikTok](https://vidleaf.app/en/tiktok-video-transcript) (`tiktok.com/@.../video/`, `vm.tiktok.com`, `vt.tiktok.com`), [Vimeo](https://vidleaf.app/en/vimeo-video-transcript) (`vimeo.com/<id>`, `player.vimeo.com/video/<id>`), [Facebook Videos/Reels](https://vidleaf.app/en/facebook-video-transcript) (`fb.watch`), [Douyin](https://vidleaf.app/en/douyin-transcript), [Xiaohongshu (RedNote)](https://vidleaf.app/en/xiaohongshu-transcript), and [X / Twitter](https://vidleaf.app/en/x-video-transcript) — including schemeless bare domain URLs and glued mobile share copy.
-- **Free Anonymous Caption Reading**: Existing official or auto-generated subtitles load immediately with `[MM:SS]` timestamps—no API key, no browser extension, and no login required.
-- **Safe No-Caption Fallback (`vidleaf.app/open?url=...`)**: Never triggers surprise audio billing. When a video has zero captions (such as hard-subtitled clips or raw recordings), `vidleaf-mcp` returns `status: "asr_confirmation_required"` with a one-click `https://vidleaf.app/open?url=...` link so you can inspect duration and confirm [speech-to-text transcription](https://vidleaf.app/en/guides/youtube-transcript-without-captions) or [podcast speaker diarization](https://vidleaf.app/en/guides/youtube-podcast-transcription) in the browser.
-- **Zero Runtime Dependencies**: Pure standard library in both Python (`>=3.10`, `uvx` / `pipx`) and Node.js (`>=18`, `npx` / `.mcpb`).
+- **14 Video & Podcast Platforms, 1 Unified Schema**: Works across [YouTube](https://vidleaf.app/en/youtube-transcript) (including [YouTube Shorts](https://vidleaf.app/en/youtube-shorts-transcript)), [Bilibili](https://vidleaf.app/en/bilibili-transcript) (`BV...` including CJK-glued IDs, `bilibili://video/`, `bilibili://bangumi/season/ep...`, `biliintl://video/`, `b23.tv`, `?p=N`, Bangumi & Courses), [Apple Podcasts](https://vidleaf.app/en/apple-podcasts-transcript) (preserving UTF-8/CJK show slugs before `?i=<episode>`), [Xiaoyuzhou](https://vidleaf.app/en/xiaoyuzhou-transcript) (`xiaoyuzhoufm.com/episode/<hex>`), **Ximalaya** (`ximalaya.com` tracks & `xima.tv`), **public Podcast RSS** (`feeds.*`, `rss.*`, `.rss`/`.xml`, `anchor.fm`, `api.substack.com`, `omnycontent.com`, `ximalaya.com/album/<id>.xml`, `#vidleaf_ep=`), [Xigua Video & Toutiao](https://vidleaf.app/en/xigua-video-transcript) (`ixigua.com`, `v.ixigua.com`, `toutiao.com/video/`, `m.toutiao.com/is/`), **CCTV / CNTV** (`VIDE`, `ARTI`, `?guid=`), [TikTok](https://vidleaf.app/en/tiktok-video-transcript), [Vimeo](https://vidleaf.app/en/vimeo-video-transcript), [Facebook Videos/Reels](https://vidleaf.app/en/facebook-video-transcript), [Douyin](https://vidleaf.app/en/douyin-transcript) (including CJK search paths with `modal_id`), [Xiaohongshu (RedNote)](https://vidleaf.app/en/xiaohongshu-transcript), and [X / Twitter](https://vidleaf.app/en/x-video-transcript).
+- **Free Caption & Podcasting 2.0 `<podcast:transcript>` Reading**: Existing platform subtitles and Podcasting 2.0 `<podcast:transcript>` tracks load immediately with `[MM:SS]` timestamps—no API key, no browser extension, and no login required.
+- **Safe No-Caption Fallback (`vidleaf.app/open?url=...`)**: Never triggers surprise audio billing. When a podcast or video has zero captions, `vidleaf-mcp` returns `status: "asr_confirmation_required"` with a one-click `https://vidleaf.app/open?url=...` link so you can inspect duration and confirm [speech-to-text transcription](https://vidleaf.app/en/guides/youtube-transcript-without-captions) or [podcast speaker diarization](https://vidleaf.app/en/guides/youtube-podcast-transcription) in the browser.
+- **Zero Runtime Dependencies**: Pure standard library in both Python (`>=3.10`, `uvx vidleaf-mcp`) and Node.js (`>=18`, `npx -y vidleaf-mcp` / `.mcpb`).
 
 ---
 
@@ -41,18 +42,20 @@ Most LLM chat apps cannot natively read **Bilibili subtitles** (BV IDs, `b23.tv`
 
 *(Also installable via `pip install vidleaf-mcp` or `pipx install vidleaf-mcp` from [PyPI](https://pypi.org/project/vidleaf-mcp/).)*
 
-### Option B: `npx` (Node.js — zero install directly from GitHub)
+### Option B: `npx` (npm short package name — zero install)
 
 ```json
 {
   "mcpServers": {
     "vidleaf": {
       "command": "npx",
-      "args": ["-y", "github:blackmirror69/vidleaf-mcp"]
+      "args": ["-y", "vidleaf-mcp"]
     }
   }
 }
 ```
+
+*(Published on [npm](https://www.npmjs.com/package/vidleaf-mcp) with GitHub OIDC provenance; also runnable from source via `npx -y github:blackmirror69/vidleaf-mcp`.)*
 
 ### Option C: Claude Desktop 1-Click Extension (`.mcpb` — Official MCP Registry bundle)
 
@@ -79,8 +82,8 @@ docker build -t vidleaf-mcp https://github.com/blackmirror69/vidleaf-mcp.git
 
 ### Cherry Studio / Claude Code / Codex CLI
 
-- **Claude Code**: `claude mcp add vidleaf -- uvx vidleaf-mcp` (or Node: `claude mcp add vidleaf -- npx -y github:blackmirror69/vidleaf-mcp`)
-- **Cherry Studio**: Settings → MCP Servers → Add Server → Type `STDIO`, Command `uvx`, Args `vidleaf-mcp` (or Command `npx`, Args `-y github:blackmirror69/vidleaf-mcp`).
+- **Claude Code**: `claude mcp add vidleaf -- uvx vidleaf-mcp` (or Node: `claude mcp add vidleaf -- npx -y vidleaf-mcp`)
+- **Cherry Studio**: Settings → MCP Servers → Add Server → Type `STDIO`, Command `uvx`, Args `vidleaf-mcp` (or Command `npx`, Args `-y vidleaf-mcp`).
 
 ---
 
@@ -88,26 +91,26 @@ docker build -t vidleaf-mcp https://github.com/blackmirror69/vidleaf-mcp.git
 
 | Tool | Purpose | Network |
 | :--- | :--- | :--- |
-| `read_video_transcript` | Fetch paginated `[MM:SS]` subtitle cues (`timestamped`, `markdown`, `srt`, or `plain`), track list, and Vidleaf deep-reader links (`open_url`, `summary_open_url`). | Read-only (`vidleaf.app`) |
-| `search_video_transcript` | Search 1–10 exact phrases or keywords inside a video's captions and return timestamped matches with surrounding context lines—ideal for 2-hour lectures without filling context windows. | Read-only (`vidleaf.app`) |
-| `build_vidleaf_open_link` | Deterministically extract a clean video URL from mobile share text and build `https://vidleaf.app/open?url=...` (`goal="transcript"` or `"summary"`), domain-swap shortcuts, and Markdown citations across all 8 platforms. | Offline (`openWorldHint: false`) |
+| `read_video_transcript` | Fetch paginated `[MM:SS]` subtitle or Podcasting 2.0 `<podcast:transcript>` cues (`timestamped`, `markdown`, `srt`, or `plain`), track list, and Vidleaf deep-reader links (`open_url`, `summary_open_url`) across all 14 platforms. | Read-only (`vidleaf.app`) |
+| `search_video_transcript` | Search 1–10 exact phrases or keywords inside a video or podcast transcript and return timestamped matches with surrounding context lines—ideal for 2-hour lectures and interviews without filling context windows. | Read-only (`vidleaf.app`) |
+| `build_vidleaf_open_link` | Deterministically extract a clean URL from mobile share text, `bilibili://` / `biliintl://` deep links, schemeless URLs, or single-hop redirectors and build `https://vidleaf.app/open?url=...` (`goal="transcript"` or `"summary"`), domain-swap shortcuts, and Markdown citations across all 14 platforms. | Offline (`openWorldHint: false`) |
 
 ---
 
 ## CLI Usage
 
-Both the Python and Node packages install `vidleaf-mcp` and `vidleaf` CLI commands:
+Both the Python (`uvx vidleaf-mcp`) and Node (`npx -y vidleaf-mcp`) packages install `vidleaf-mcp` and `vidleaf` CLI commands:
 
 ```bash
-# 1. Read timestamped transcript (YouTube, Bilibili BV ID, Vimeo, TikTok, or mobile share copy)
+# 1. Read timestamped transcript (YouTube, Bilibili BV ID, Podcast RSS, Vimeo, TikTok, or mobile share copy)
 vidleaf-mcp read "https://www.bilibili.com/video/BV1GJ411x7h7" --lang zh --format markdown
 vidleaf-mcp read "https://www.youtube.com/watch?v=UF8uR6Z6KLc" --limit 100
 
-# 2. Search exact quotes inside a long lecture without dumping all captions
+# 2. Search exact quotes inside a long lecture or podcast episode without dumping all captions
 vidleaf-mcp search "https://www.youtube.com/watch?v=UF8uR6Z6KLc" "connect the dots" "stay hungry"
 
-# 3. Unwrap TikTok / Douyin / Xiaohongshu / Bilibili share text into a direct Vidleaf reader or summary URL
-vidleaf-mcp open "7.43 复制打开抖音看看 https://v.douyin.com/iYxxxxxx/" --goal summary --locale zh
+# 3. Unwrap Apple Podcasts / Xiaoyuzhou / Douyin / Bilibili share text into a direct Vidleaf reader or summary URL
+vidleaf-mcp open "https://podcasts.apple.com/us/podcast/huberman-lab/id1545953110?i=1000654321000" --goal summary --locale en
 ```
 
 ---
@@ -121,11 +124,11 @@ You can inspect tool schemas, verify our **A-rated** Tool Definition Quality Sco
 ## Official Vidleaf Web Tools & Documentation
 
 - **Web Workspaces (6 Languages)**: [English](https://vidleaf.app/en/) · [简体中文](https://vidleaf.app/) · [Español](https://vidleaf.app/es/) · [日本語](https://vidleaf.app/ja/) · [Português (BR)](https://vidleaf.app/pt-BR/) · [繁體中文](https://vidleaf.app/zh-Hant/)
-- **Dedicated Video & Subtitle Tools**: [YouTube Transcript Extractor](https://vidleaf.app/en/youtube-transcript) · [YouTube Shorts Transcript](https://vidleaf.app/en/youtube-shorts-transcript) · [YouTube Video Summarizer](https://vidleaf.app/en/youtube-summary) · [Bilibili Subtitle Extractor](https://vidleaf.app/en/bilibili-transcript) · [Bilibili Video Summarizer](https://vidleaf.app/en/bilibili-summary) · [TikTok Video Transcript](https://vidleaf.app/en/tiktok-video-transcript) · [Vimeo Video Transcript](https://vidleaf.app/en/vimeo-video-transcript) · [Facebook Video & Reels Transcript](https://vidleaf.app/en/facebook-video-transcript) · [X (Twitter) Video Transcript](https://vidleaf.app/en/x-video-transcript) · [Video Subtitle Translator](https://vidleaf.app/en/video-subtitle-translator) · [MP4 to Text (Browser Audio Extraction)](https://vidleaf.app/en/mp4-to-text) · [Meeting Recording Transcript](https://vidleaf.app/en/meeting-recording-transcript) · [Free Local SRT/VTT Converter](https://vidleaf.app/en/srt-converter)
-- **Douyin, RedNote & Chinese Platform Extractors**: [Douyin Video Transcript (EN)](https://vidleaf.app/en/douyin-transcript) · [Xiaohongshu / RedNote Transcript (EN)](https://vidleaf.app/en/xiaohongshu-transcript) · [B站字幕提取](https://vidleaf.app/zh/bilibili-transcript) · [抖音视频转文字](https://vidleaf.app/zh/douyin-transcript) · [小红书视频转文字](https://vidleaf.app/zh/xiaohongshu-transcript) · [TikTok 视频转文字](https://vidleaf.app/zh/tiktok-video-transcript) · [Vimeo 字幕提取](https://vidleaf.app/zh/vimeo-video-transcript) · [Facebook 视频转文字](https://vidleaf.app/zh/facebook-video-transcript) · [X 视频字幕提取](https://vidleaf.app/zh/x-video-transcript)
-- **1-on-1 Tool Comparisons (Available in All 6 Languages)**: [DownSub Alternative](https://vidleaf.app/en/alternatives/downsub) · [NoteGPT Alternative](https://vidleaf.app/en/alternatives/notegpt) · [Tactiq Alternative](https://vidleaf.app/en/alternatives/tactiq) · [Filmot Alternative](https://vidleaf.app/en/alternatives/filmot)
-- **Research Guides & CC BY Archive**: [Bilibili SRT Subtitle Guide](https://vidleaf.app/en/guides/bilibili-srt) · [Transcripts Without Captions](https://vidleaf.app/en/guides/youtube-transcript-without-captions) · [Podcast Speaker Labels](https://vidleaf.app/en/guides/youtube-podcast-transcription) · [Search Exact Quotes](https://vidleaf.app/en/guides/search-youtube-transcript) · [Public CC BY Lecture Archive (100 Full Lectures, 6 Languages)](https://vidleaf.app/en/transcripts/) ([Español](https://vidleaf.app/es/transcripts/) · [中文文库](https://vidleaf.app/zh/transcripts/))
-- **Browser Companion Scripts (`v1.4.0`)**: [blackmirror69/vidleaf-open](https://github.com/blackmirror69/vidleaf-open) (8-Platform Bookmarklet with mobile share & `bilibili://` unwrapping, Tampermonkey Userscript & Obsidian Citation Templates)
+- **Dedicated Video, Podcast & Subtitle Tools**: [YouTube Transcript Extractor](https://vidleaf.app/en/youtube-transcript) · [YouTube Shorts Transcript](https://vidleaf.app/en/youtube-shorts-transcript) · [YouTube Video Summarizer](https://vidleaf.app/en/youtube-summary) · [Bilibili Subtitle Extractor](https://vidleaf.app/en/bilibili-transcript) · [Bilibili Video Summarizer](https://vidleaf.app/en/bilibili-summary) · [Apple Podcasts Transcript](https://vidleaf.app/en/apple-podcasts-transcript) · [Xiaoyuzhou Podcast Transcript](https://vidleaf.app/en/xiaoyuzhou-transcript) · [Xigua Video & Toutiao Transcript](https://vidleaf.app/en/xigua-video-transcript) · [TikTok Video Transcript](https://vidleaf.app/en/tiktok-video-transcript) · [Vimeo Video Transcript](https://vidleaf.app/en/vimeo-video-transcript) · [Facebook Video & Reels Transcript](https://vidleaf.app/en/facebook-video-transcript) · [X (Twitter) Video Transcript](https://vidleaf.app/en/x-video-transcript) · [Video Subtitle Translator](https://vidleaf.app/en/video-subtitle-translator) · [MP4 to Text (Browser Audio Extraction)](https://vidleaf.app/en/mp4-to-text) · [Meeting Recording Transcript](https://vidleaf.app/en/meeting-recording-transcript) · [Free Local SRT/VTT Converter](https://vidleaf.app/en/srt-converter)
+- **Douyin, RedNote & Chinese Platform Extractors**: [Douyin Video Transcript (EN)](https://vidleaf.app/en/douyin-transcript) · [Xiaohongshu / RedNote Transcript (EN)](https://vidleaf.app/en/xiaohongshu-transcript) · [B站字幕提取](https://vidleaf.app/zh/bilibili-transcript) · [小宇宙播客转文字](https://vidleaf.app/zh/xiaoyuzhou-transcript) · [Apple Podcasts 转文字](https://vidleaf.app/zh/apple-podcasts-transcript) · [西瓜视频与头条转文字](https://vidleaf.app/zh/xigua-video-transcript) · [抖音视频转文字](https://vidleaf.app/zh/douyin-transcript) · [小红书视频转文字](https://vidleaf.app/zh/xiaohongshu-transcript) · [TikTok 视频转文字](https://vidleaf.app/zh/tiktok-video-transcript) · [Vimeo 字幕提取](https://vidleaf.app/zh/vimeo-video-transcript) · [Facebook 视频转文字](https://vidleaf.app/zh/facebook-video-transcript) · [X 视频字幕提取](https://vidleaf.app/zh/x-video-transcript)
+- **1-on-1 Tool Comparisons**: [BibiGPT Alternative](https://vidleaf.app/en/alternatives/bibigpt) · [TurboScribe Alternative](https://vidleaf.app/en/alternatives/turboscribe) · [Notta Alternative](https://vidleaf.app/en/alternatives/notta) · [DownSub Alternative](https://vidleaf.app/en/alternatives/downsub) · [NoteGPT Alternative](https://vidleaf.app/en/alternatives/notegpt) · [Tactiq Alternative](https://vidleaf.app/en/alternatives/tactiq) · [Filmot Alternative](https://vidleaf.app/en/alternatives/filmot) · [通义听悟替代](https://vidleaf.app/zh/alternatives/tingwu) · [飞书妙记替代](https://vidleaf.app/zh/alternatives/feishu-minutes)
+- **Research Guides & CC BY Archive**: [Bilibili SRT Subtitle Guide](https://vidleaf.app/en/guides/bilibili-srt) · [Transcripts Without Captions](https://vidleaf.app/en/guides/youtube-transcript-without-captions) · [Podcast Speaker Labels](https://vidleaf.app/en/guides/youtube-podcast-transcription) · [Search Exact Quotes](https://vidleaf.app/en/guides/search-youtube-transcript) · [B站多P课程批量提取字幕](https://vidleaf.app/zh/guides/bilibili-multi-part-course) · [B站无字幕视频转文字](https://vidleaf.app/zh/guides/bilibili-transcript-without-captions) · [考研考公网课转文字笔记](https://vidleaf.app/zh/guides/kaoyan-course-transcript) · [Public CC BY Lecture Archive (100 Full Lectures, 6 Languages)](https://vidleaf.app/en/transcripts/) ([Español](https://vidleaf.app/es/transcripts/) · [中文文库](https://vidleaf.app/zh/transcripts/))
+- **Browser Companion Scripts**: [blackmirror69/vidleaf-open](https://github.com/blackmirror69/vidleaf-open) (Bookmarklet with mobile share & `bilibili://` unwrapping, Tampermonkey Userscript & Obsidian Citation Templates)
 
 ## License
 

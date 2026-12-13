@@ -1,9 +1,9 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.blackmirror69/vidleaf-mcp",
-  "title": "Vidleaf Video Transcript MCP",
-  "description": "Read timestamped YouTube, Bilibili, TikTok, Vimeo, Douyin, Xiaohongshu, Facebook & X transcripts.",
-  "version": "1.2.0",
+  "title": "Vidleaf Video & Podcast Transcript MCP",
+  "description": "Timestamped video & podcast transcripts for YouTube, Bilibili, TikTok, Apple Podcasts & 14 sites.",
+  "version": "1.3.0",
   "websiteUrl": "https://vidleaf.app",
   "repository": {
     "url": "https://github.com/blackmirror69/vidleaf-mcp",
@@ -13,16 +13,25 @@
     {
       "registryType": "pypi",
       "identifier": "vidleaf-mcp",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"
       }
     },
     {
+      "registryType": "npm",
+      "identifier": "vidleaf-mcp",
+      "version": "1.3.0",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      }
+    },
+    {
       "registryType": "mcpb",
-      "identifier": "https://github.com/blackmirror69/vidleaf-mcp/releases/download/v1.2.0/vidleaf-mcp.mcpb",
-      "fileSha256": "bb7d6c927b1d1617c47ac209d75d110ef10512e31809077a211a3df735c933a8",
+      "identifier": "https://github.com/blackmirror69/vidleaf-mcp/releases/download/v1.3.0/vidleaf-mcp.mcpb",
+      "fileSha256": "7025b66db82bce53dff3c1a7cad8fc521dcc08cba188989d9444f0aa15eb9117",
       "transport": {
         "type": "stdio"
       }

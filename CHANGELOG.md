@@ -4,6 +4,22 @@ All notable changes to `vidleaf-mcp` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-13
+
+### Added
+- **14-Platform Video & Podcast URL Parity (`src/vidleaf_mcp/urls.py` & `js/core.mjs`)**: Expanded URL extraction, normalization, schemeless bare-host detection, and `detect_platform` / `detectPlatform` across 6 new podcast and video platforms alongside the existing 8 (`youtube`, `bilibili`, `tiktok`, `vimeo`, `facebook`, `douyin`, `xiaohongshu`, `x`):
+  - `xiaoyuzhou`: `xiaoyuzhoufm.com` (`www.`, `m.`, bare) `/episode/<24hex>`.
+  - `ximalaya`: `ximalaya.com` (`www.`, `m.`, `mobile.`) single tracks, `/<category>/<album>/<track>`, `/jt/` internal sound links, and `xima.tv` short links (routing `ximalaya.com/album/<id>.xml` to `podcastrss`).
+  - `applepodcasts`: `podcasts.apple.com` and `itunes.apple.com` show and `?i=<episode>` URLs, preserving UTF-8/CJK show slugs inside `/podcast/<slug>/id<digits>` while trimming glued CJK share text after the query value.
+  - `podcastrss`: Public Podcast RSS feeds and `#vidleaf_ep=<16hex>` episodes (`feeds.*`, `rss.*`, `feed.*`, `.rss`/`.xml`, `/feed/podcast`, `/podcast/rss`, `/podcast/feed`, `/episodes/feed`, `anchor.fm`, `api.substack.com`, `omnycontent.com`, `audioboom.com`, `pinecast.com`, `spreaker.com`, `podcasts.files.bbci.co.uk`, `ximalaya.com/album/<id>.xml`), excluding sitemaps/manifests, localhost/IPs, and cloud-drive hosts.
+  - `toutiao`: `toutiao.com/video/<10-25 digits>`, `m.toutiao.com/is/<token>`, `ixigua.com/(?:video/)?<10-25 digits>`, and `v.ixigua.com/<token>`.
+  - `cctv`: `*.cctv.com` and `*.cntv.cn` VOD URLs (`VIDE`, `ARTI`, `/video/.../<32hex>`, `?guid=<32hex>`, `?pid=<32hex>`).
+- **App deep links, single-hop redirectors & domain-swap shortcuts**:
+  - Added `bilibili://bangumi/season/ep<id>` (`https://www.bilibili.com/bangumi/play/ep<id>`) and `biliintl://video/<id>` (`https://www.bilibili.tv/en/video/<id>`) deep-link resolution.
+  - Added strict single-hop interstitial redirector unwrapping (`link.zhihu.com`, `link.juejin.cn`, `link.csdn.net`, `link.wtturl.cn`, `link.jianshu.com`, `c.pc.qq.com`, `weixin110.qq.com`, `weibo.cn/sinaurl`, `google.com/url`, `youtube.com/redirect`, `l.facebook.com`, `lm.facebook.com`, `out.reddit.com`, `t.umblr.com`, `ref.gamer.com.tw`).
+  - Preserved non-ASCII CJK search paths in `douyin.com/<path>?...modal_id=<10-25 digits>` while trimming glued CJK share text after the query string, and expanded `domain_swap_url` to Douyin `/video/<18-25 digits>` and Facebook `/watch?v=<10-20 digits>`.
+- **Official npm short package (`npx -y vidleaf-mcp`) & MCP Registry 3-package manifest**: Added `npm` (`vidleaf-mcp`, `runtimeHint: "npx"`) alongside `pypi` (`uvx`) and `mcpb` in `server.json`, updated `.github/workflows/publish.yml` for ESM-safe version reading and sequenced MCP Registry publishing after both PyPI and npm, and synced TDQS tool schemas (`src/vidleaf_mcp/tools.py` & `js/tools.json`) for Podcasting 2.0 `<podcast:transcript>` and 14-platform support.
+
 ## [1.2.0] - 2026-12-07
 
 ### Added

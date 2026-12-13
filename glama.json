@@ -5,7 +5,7 @@
     "blackmirror691-lgtm"
   ],
   "name": "vidleaf-mcp",
-  "description": "Read timestamped subtitles/captions, search exact quotes, or open YouTube, Bilibili, Douyin, Xiaohongshu, Facebook, and X (Twitter) videos in Vidleaf.",
+  "description": "Read timestamped video & podcast transcripts, search exact quotes, or open YouTube, Bilibili, TikTok, Vimeo, Douyin, Xiaohongshu, Facebook, X, Xiaoyuzhou, Ximalaya, Apple Podcasts, Podcast RSS, Toutiao/Xigua, and CCTV links in Vidleaf.",
   "type": "mcp_server",
   "status": "production",
   "transport": [
@@ -15,9 +15,15 @@
     "mcp-server",
     "youtube-transcript",
     "bilibili",
+    "tiktok",
+    "vimeo",
     "douyin",
     "xiaohongshu",
     "facebook-video",
+    "apple-podcasts",
+    "podcast-transcript",
+    "xiaoyuzhou",
+    "ximalaya",
     "subtitles",
     "video-to-text",
     "vidleaf"

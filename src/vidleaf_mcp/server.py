@@ -9,7 +9,7 @@ from typing import Any, TextIO
 from . import __version__
 from .client import VidleafClient, VidleafError
 from .tools import TOOLS
-from .urls import build_open_url
+from .urls import SUPPORTED_PLATFORMS, build_open_url
 
 SUPPORTED_PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
 
@@ -17,9 +17,16 @@ PROMPTS = [
     {
         "name": "summarize-video-with-citations",
         "title": "Summarize Video with Timestamp Citations",
-        "description": "Read a video's transcript via Vidleaf and produce chapter takeaways with verifiable timestamps.",
+        "description": "Read a video or podcast transcript via Vidleaf and produce chapter takeaways with verifiable timestamps.",
         "arguments": [
-            {"name": "url", "description": "Public YouTube, Bilibili, TikTok, Vimeo, Douyin, Xiaohongshu, Facebook, or X video URL.", "required": True},
+            {
+                "name": "url",
+                "description": (
+                    "Public YouTube, Bilibili, TikTok, Vimeo, Douyin, Xiaohongshu, Facebook, X, "
+                    "Xiaoyuzhou, Ximalaya, Apple Podcasts, Podcast RSS, Toutiao/Xigua, or CCTV URL."
+                ),
+                "required": True,
+            },
         ],
     },
 ]
@@ -62,9 +69,11 @@ class McpStdioServer:
                         },
                         "serverInfo": {"name": "vidleaf-mcp", "version": __version__},
                         "instructions": (
-                            "Use Vidleaf tools to fetch timestamped transcripts, search exact quotes, "
-                            "or build https://vidleaf.app/open?url=... deep-reading links for YouTube, "
-                            "Bilibili, TikTok, Vimeo, Facebook, Douyin, Xiaohongshu, and X (Twitter) videos."
+                            "Use Vidleaf tools to fetch timestamped transcripts (including free Podcasting 2.0 "
+                            "<podcast:transcript> tracks), search exact quotes, or build https://vidleaf.app/open?url=... "
+                            "deep-reading and confirmation-gated speech transcription handoff links across 14 platforms: "
+                            "YouTube, Bilibili, TikTok, Vimeo, Facebook, Douyin, Xiaohongshu, X (Twitter), Xiaoyuzhou, "
+                            "Ximalaya, Apple Podcasts, public Podcast RSS, Toutiao/Xigua, and CCTV."
                         ),
                     },
                 )
@@ -160,7 +169,7 @@ class McpStdioServer:
         payload = {
             "service": "Vidleaf",
             "website": self.client.base_url,
-            "platforms": ["youtube", "bilibili", "tiktok", "vimeo", "facebook", "douyin", "xiaohongshu", "x"],
+            "platforms": list(SUPPORTED_PLATFORMS),
             "locales": ["zh", "zh-Hant", "en", "es", "ja", "pt-BR"],
             "free_caption_reading": True,
             "confirmation_gated_asr": True,

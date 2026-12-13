@@ -158,7 +158,7 @@ class VidleafClient:
                 "open_url": links["open_url"],
                 "summary_open_url": links["summary_open_url"],
                 "message": (
-                    "This video has no existing platform captions. To avoid unexpected audio billing, "
+                    "This video or podcast episode has no existing platform captions. To avoid unexpected audio billing, "
                     "open the Vidleaf link to inspect duration/free allowance and confirm speech-to-text transcription."
                 ),
                 "total_cues": 0,
@@ -275,7 +275,7 @@ class VidleafClient:
                     "has_more": False,
                     "hits": [],
                     "message": (
-                        "This video has no existing platform captions. Open the Vidleaf link to confirm "
+                        "This video or podcast episode has no existing platform captions. Open the Vidleaf link to confirm "
                         "speech-to-text transcription first."
                     ),
                 }

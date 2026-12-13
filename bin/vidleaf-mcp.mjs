@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { createInterface } from "node:readline";
 import { parseArgs } from "node:util";
-import { VERSION, VidleafClient, buildOpenUrl } from "../js/core.mjs";
+import { SUPPORTED_PLATFORMS, VERSION, VidleafClient, buildOpenUrl } from "../js/core.mjs";
 import { PROMPTS, RESOURCES, TOOLS } from "../js/tools.mjs";
 
 const SUPPORTED_PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"];
@@ -31,7 +31,7 @@ export class McpStdioServer {
             },
             serverInfo: { name: "vidleaf-mcp", version: VERSION },
             instructions:
-              "Use Vidleaf tools to fetch timestamped transcripts, search exact quotes, or build https://vidleaf.app/open?url=... deep-reading links for YouTube, Bilibili, TikTok, Vimeo, Facebook, Douyin, Xiaohongshu, and X (Twitter) videos.",
+              "Use Vidleaf tools to fetch timestamped transcripts (including free Podcasting 2.0 <podcast:transcript> tracks), search exact quotes, or build https://vidleaf.app/open?url=... deep-reading and confirmation-gated speech transcription handoff links across 14 platforms: YouTube, Bilibili, TikTok, Vimeo, Facebook, Douyin, Xiaohongshu, X (Twitter), Xiaoyuzhou, Ximalaya, Apple Podcasts, public Podcast RSS, Toutiao/Xigua, and CCTV.",
           },
         };
       }
@@ -57,7 +57,7 @@ export class McpStdioServer {
         const payload = {
           service: "Vidleaf",
           website: this.client.baseUrl,
-          platforms: ["youtube", "bilibili", "tiktok", "vimeo", "facebook", "douyin", "xiaohongshu", "x"],
+          platforms: SUPPORTED_PLATFORMS,
           locales: ["zh", "zh-Hant", "en", "es", "ja", "pt-BR"],
           free_caption_reading: true,
           confirmation_gated_asr: true,

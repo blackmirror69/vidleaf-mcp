@@ -96,7 +96,7 @@ jobs:
         env:
           NPM_TOKEN_SECRET: ${{ secrets.NPM_TOKEN }}
         run: |
-          PKG_VER="$(node -p "require('./package.json').version")"
+          PKG_VER="$(node -e "import fs from 'node:fs'; console.log(JSON.parse(fs.readFileSync('./package.json','utf8')).version)")"
           if npm view "vidleaf-mcp@${PKG_VER}" version >/dev/null 2>&1; then
             echo "vidleaf-mcp@${PKG_VER} already exists on npm; skipping."
             exit 0
@@ -109,7 +109,7 @@ jobs:
           fi
 
   publish-mcp-registry:
-    needs: [build-and-attach, publish-pypi]
+    needs: [build-and-attach, publish-pypi, publish-npm]
     if: github.event_name == 'release'
     runs-on: ubuntu-latest
     permissions:

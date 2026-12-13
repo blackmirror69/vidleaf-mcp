@@ -1,18 +1,252 @@
-// Zero-dependency Node 18+ URL normalizer & Vidleaf HTTP client.
+// Zero-dependency Node 18+ 14-platform URL normalizer & Vidleaf HTTP client.
 
-export const VERSION = "1.2.0";
+import { isIP } from "node:net";
+
+export const VERSION = "1.3.0";
 export const DEFAULT_BASE_URL = "https://vidleaf.app";
 export const ALLOWED_LOCALES = ["zh", "zh-Hant", "en", "pt-BR", "ja", "es"];
 export const ALLOWED_GOALS = ["transcript", "summary"];
+export const SUPPORTED_PLATFORMS = [
+  "youtube",
+  "bilibili",
+  "tiktok",
+  "vimeo",
+  "facebook",
+  "douyin",
+  "xiaohongshu",
+  "x",
+  "xiaoyuzhou",
+  "ximalaya",
+  "applepodcasts",
+  "podcastrss",
+  "toutiao",
+  "cctv",
+];
 const MAX_SHARE_INPUT = 4096;
 const MAX_BILI_DEEP_LINK_INPUT = 8192;
+const TRAILING_PUNCT_RE = /[.,;:!?']+$/;
 
-const URL_RE = /https?:\/\/[A-Za-z0-9\-._~:/?#@!$&'*+,;=%]+/gi;
-const BILI_DEEP_RE = /bilibili:\/\/video\/(BV[0-9A-Za-z]{10}|av[1-9][0-9]{0,19}|[1-9][0-9]{0,19})(?:[/?#]([A-Za-z0-9\-._~:/?#@!$&'*+,;=%]*))?/i;
-const BARE_HOST_URL_RE = /(?<![A-Za-z0-9@:/\\?=#%.-])(?:\/\/)?((?:(?:www|m|mobile|music|player|vm|vt|web|v)\.)?(?:youtube\.com|youtu\.be|youtube-nocookie\.com|bilibili\.com|b23\.tv|bilibili\.tv|biliintl\.com|bili\.im|bili2233\.cn|tiktok\.com|vimeo\.com|douyin\.com|iesdouyin\.com|xiaohongshu\.com|rednote\.com|xhslink\.com|xhslink\.cn|facebook\.com|fb\.watch|fb\.com|x\.com|twitter\.com|t\.co)\/[A-Za-z0-9\-._~:/?#@!$&'*+,;=%]+)/gi;
+const QUERY_HARD_STOP_CHARS = "\\s<>\"'`\\[\\](){}";
+const NON_ASCII_PUNCT_CHARS = "\u201c\u201d\u2018\u2019\uff0c\uff01\uff1f\uff1b\uff1a\uff08\uff09\uff3b\uff3d\uff5b\uff5d\uff5e\\u3001-\\u303f";
+const GLUED_TEXT_CHARS = "\\u2600-\\u27bf\\u3040-\\u30ff\\u3400-\\u9fff\\uac00-\\ud7af\\uf900-\\ufaff\\u{10000}-\\u{10ffff}";
+const TAIL_GLUED_CHARS = NON_ASCII_PUNCT_CHARS + GLUED_TEXT_CHARS;
+const URL_STOP_CHARS = QUERY_HARD_STOP_CHARS + TAIL_GLUED_CHARS;
+
+const TAIL_GLUED_RE = new RegExp(`[${TAIL_GLUED_CHARS}]`, "u");
+const GLUED_NEXT_HTTP_RE = new RegExp(`[${TAIL_GLUED_CHARS}][^:/\\\\?=%&]*?(?=https?://)`, "iu");
+
+const REDIRECTOR_RULES = new Map([
+  ["link.wtturl.cn", [null, ["target", "url", "pfurl", "u"]]],
+  ["link.zhihu.com", [null, ["target", "url", "pfurl", "u"]]],
+  ["link.csdn.net", [null, ["target", "url"]]],
+  ["link.juejin.cn", [null, ["target", "url", "pfurl", "u"]]],
+  ["link.jianshu.com", [null, ["t", "target", "url"]]],
+  ["c.pc.qq.com", [null, ["pfurl", "url", "target", "u"]]],
+  ["weixin110.qq.com", [null, ["url", "target", "pfurl", "u"]]],
+  ["weibo.cn", [new Set(["/sinaurl", "/sinaurl/"]), ["u", "url", "target", "pfurl"]]],
+  ["www.weibo.cn", [new Set(["/sinaurl", "/sinaurl/"]), ["u", "url", "target", "pfurl"]]],
+  ["m.weibo.cn", [new Set(["/sinaurl", "/sinaurl/"]), ["u", "url", "target", "pfurl"]]],
+  ["www.google.com", [new Set(["/url", "/url/"]), ["q", "url"]]],
+  ["google.com", [new Set(["/url", "/url/"]), ["q", "url"]]],
+  ["www.youtube.com", [new Set(["/redirect", "/redirect/"]), ["q"]]],
+  ["youtube.com", [new Set(["/redirect", "/redirect/"]), ["q"]]],
+  ["m.youtube.com", [new Set(["/redirect", "/redirect/"]), ["q"]]],
+  ["l.facebook.com", [null, ["u"]]],
+  ["lm.facebook.com", [null, ["u"]]],
+  ["out.reddit.com", [null, ["url"]]],
+  ["t.umblr.com", [null, ["z"]]],
+  ["ref.gamer.com.tw", [null, ["url"]]],
+]);
+
+const APPLEPODCASTS_URL_BODY =
+  `(?:podcasts|itunes)\\.apple\\.com(?:/[A-Za-z]{2})?/podcast/` +
+  `(?:[^/${QUERY_HARD_STOP_CHARS}?#]+/)?id[1-9][0-9]{4,14}/?(?![0-9A-Za-z_/%-])` +
+  `(?:[?#][^${QUERY_HARD_STOP_CHARS}]*)?`;
+const APPLEPODCASTS_PATH_PREFIX_RE = new RegExp(
+  `^(?:https?://|//)?(?:podcasts|itunes)\\.apple\\.com(?:/[A-Za-z]{2})?/podcast/` +
+  `(?:[^/${QUERY_HARD_STOP_CHARS}?#]+/)?id[1-9][0-9]{4,14}/?(?![0-9A-Za-z_/%-])`,
+  "iu"
+);
+const DOUYIN_MODAL_URL_BODY =
+  `(?:(?:www|m)\\.)?douyin\\.com/(?!(?:[a-z]{2}(?:-[A-Za-z]{2,4})?/)?(?:share/)?(?:video|note)(?:/|[?#]|$))` +
+  `[^${QUERY_HARD_STOP_CHARS}?#]*` +
+  `\\?(?:[^#${QUERY_HARD_STOP_CHARS}]*&)?modal_id=[0-9]{10,25}(?![0-9])` +
+  `[^#${QUERY_HARD_STOP_CHARS}]*(?:#[^${QUERY_HARD_STOP_CHARS}]*)?`;
+
+const EMBEDDED_HTTP_RE = new RegExp(
+  `https?://(?:${APPLEPODCASTS_URL_BODY}|${DOUYIN_MODAL_URL_BODY}|[^${URL_STOP_CHARS}?#]*(?:[?#][^${QUERY_HARD_STOP_CHARS}]*)?)`,
+  "giu"
+);
+const EMBEDDED_HTTP_SINGLE_RE = new RegExp(
+  `^https?://(?:${APPLEPODCASTS_URL_BODY}|${DOUYIN_MODAL_URL_BODY}|[^${URL_STOP_CHARS}?#]*(?:[?#][^${QUERY_HARD_STOP_CHARS}]*)?)`,
+  "iu"
+);
+
+const REDIRECTOR_HOST_BODY =
+  `(?:link\\.(?:wtturl\\.cn|zhihu\\.com|csdn\\.net|juejin\\.cn|jianshu\\.com)|` +
+  `c\\.pc\\.qq\\.com|weixin110\\.qq\\.com|(?:www\\.|m\\.)?weibo\\.cn|(?:www\\.)?google\\.com|` +
+  `lm?\\.facebook\\.com|out\\.reddit\\.com|t\\.umblr\\.com|ref\\.gamer\\.com\\.tw)`;
+const BARE_STANDARD_HOST_BODY =
+  `(?:(?:(?:www|m|music)\\.)?youtube\\.com|(?:www\\.)?youtube-nocookie\\.com|youtu\\.be|` +
+  `(?:(?:www|m)\\.)?bilibili\\.com|(?:www\\.)?(?:bilibili\\.tv|biliintl\\.com)|b23\\.tv|bili\\.im|bili2233\\.cn|` +
+  `(?:(?:www|m|vm|vt)\\.)?tiktok\\.com|(?:(?:www|m|player)\\.)?vimeo\\.com|` +
+  `(?:(?:www|m)\\.)?douyin\\.com|(?:www\\.)?iesdouyin\\.com|v\\.douyin\\.com|` +
+  `(?:(?:www|m)\\.)?(?:xiaohongshu|rednote)\\.com|(?:www\\.)?xhslink\\.(?:com|cn)|` +
+  `(?:(?:www|m|web|mbasic)\\.)?facebook\\.com|(?:(?:www|m)\\.)?fb\\.com|fb\\.watch|` +
+  `(?:(?:www|m|mobile)\\.)?(?:x|twitter)\\.com|t\\.co|` +
+  `(?:(?:www|m)\\.)?xiaoyuzhoufm\\.com|(?:(?:www|m|mobile)\\.)?ximalaya\\.com|(?:www\\.)?xima\\.tv|` +
+  `(?:podcasts|itunes)\\.apple\\.com|(?:(?:www|m)\\.)?(?:toutiao|ixigua)\\.com|v\\.ixigua\\.com|` +
+  `(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)*(?:cctv\\.com|cntv\\.cn)|` +
+  `(?:feeds|rss|feed)\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+|` +
+  `(?:www\\.)?(?:anchor\\.fm|omnycontent\\.com|audioboom\\.com|pinecast\\.com|spreaker\\.com)|` +
+  `api\\.substack\\.com|podcasts\\.files\\.bbci\\.co\\.uk|${REDIRECTOR_HOST_BODY})`;
+const BARE_HOST_URL_RE = new RegExp(
+  `(?<![A-Za-z0-9@:/\\\\?=#%.\\-])(?://)?(` +
+  `${APPLEPODCASTS_URL_BODY}|${DOUYIN_MODAL_URL_BODY}|` +
+  `${BARE_STANDARD_HOST_BODY}/[^${URL_STOP_CHARS}?#]*(?:[?#][^${QUERY_HARD_STOP_CHARS}]*)?)`,
+  "giu"
+);
+
+const BILI_DEEP_RE = new RegExp(
+  `bilibili://video/(BV[0-9A-Za-z]{10}|av[1-9][0-9]{0,19}|[1-9][0-9]{0,19})(?![0-9A-Za-z])(?:[/?#]([^${QUERY_HARD_STOP_CHARS}]*))?`,
+  "iu"
+);
+const BILI_BANGUMI_DEEP_RE = /bilibili:\/\/bangumi\/season\/(ep[1-9][0-9]{0,19})(?![0-9A-Za-z])/i;
+const BILIINTL_DEEP_RE = /biliintl:\/\/video\/([1-9][0-9]{0,19})(?![0-9A-Za-z])/i;
 const BV_RE = /(?<![A-Za-z0-9])(BV[0-9A-Za-z]{10})(?:(?:\/p=|[?&]p=)([1-9][0-9]{0,3}))?(?![A-Za-z0-9])/;
 const AV_RE = /(?<![A-Za-z0-9])av([1-9][0-9]{0,19})(?:(?:\/p=|[?&]p=)([1-9][0-9]{0,3}))?(?![0-9])/i;
-const TRAILING_PUNCT_RE = /[.,;:!?']+$/;
+
+const XIAOYUZHOU_HOSTS = new Set(["xiaoyuzhoufm.com", "www.xiaoyuzhoufm.com", "m.xiaoyuzhoufm.com"]);
+const XIMALAYA_HOSTS = new Set(["ximalaya.com", "www.ximalaya.com", "m.ximalaya.com", "mobile.ximalaya.com"]);
+const XIMALAYA_SHORT_HOSTS = new Set(["xima.tv", "www.xima.tv"]);
+const XIMALAYA_RESERVED_SLUGS = new Set([
+  "sound", "album", "albums", "zhubo", "selfshare", "channel", "revision",
+  "m-revision", "jt", "mobile", "mobile-playpage", "v1", "v2", "v3",
+  "tracks", "download", "search", "live", "ting", "my", "discovery", "explore",
+]);
+const APPLEPODCASTS_HOSTS = new Set(["podcasts.apple.com", "itunes.apple.com"]);
+const TOUTIAO_HOSTS = new Set(["toutiao.com", "www.toutiao.com", "m.toutiao.com"]);
+const IXIGUA_HOSTS = new Set(["ixigua.com", "www.ixigua.com", "m.ixigua.com"]);
+const CCTV_HOST_RE = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*(?:cctv\.com|cntv\.cn)$/;
+
+const PODCASTRSS_EXCLUDED_DOMAINS = [
+  "vidleaf.app", "youtube.com", "youtu.be", "youtube-nocookie.com",
+  "bilibili.com", "bilibili.tv", "biliintl.com", "b23.tv", "bili.im", "bili2233.cn",
+  "douyin.com", "iesdouyin.com", "xiaohongshu.com", "rednote.com", "xhslink.com", "xhslink.cn",
+  "facebook.com", "fb.watch", "fb.com", "vimeo.com", "tiktok.com", "x.com", "twitter.com", "t.co",
+  "xiaoyuzhoufm.com", "xima.tv", "podcasts.apple.com", "itunes.apple.com",
+  "toutiao.com", "ixigua.com", "cctv.com", "cntv.cn", "downsub.com", "savesubs.com",
+];
+const PODCASTRSS_CLOUD_DRIVE_HOSTS = new Set([
+  "pan.quark.cn", "pan.baidu.com", "alipan.com", "www.alipan.com",
+  "aliyundrive.com", "www.aliyundrive.com", "drive.google.com",
+  "idriveshare.com", "www.idriveshare.com", "1drv.ms", "onedrive.live.com",
+  "dropbox.com", "www.dropbox.com", "mega.nz", "123pan.com", "www.123pan.com",
+  "weiyun.com", "share.weiyun.com", "115.com", "www.115.com",
+]);
+const PODCASTRSS_CLOUD_DRIVE_SUFFIXES = [".alipan.com", ".aliyundrive.com", ".idriveshare.com", ".123pan.com", ".weiyun.com", ".115.com"];
+const PODCASTRSS_KNOWN_HOST_PATHS = [
+  [new Set(["anchor.fm", "www.anchor.fm"]), /^\/s\/[^/]+\/podcast\/rss\/?$/i],
+  [new Set(["omnycontent.com", "www.omnycontent.com"]), /^\/d\/playlist\/.+/i],
+  [new Set(["audioboom.com", "www.audioboom.com"]), /^\/channels\/.+/i],
+  [new Set(["ximalaya.com", "www.ximalaya.com"]), /^\/album\/\d+\.xml$/i],
+  [new Set(["api.substack.com"]), /^\/feed\/podcast(?:\/.*)?$/i],
+  [new Set(["pinecast.com", "www.pinecast.com"]), /^\/feed\/.+/i],
+  [new Set(["spreaker.com", "www.spreaker.com"]), /^\/show\/[^/]+\/episodes\/feed\/?$/i],
+  [new Set(["podcasts.files.bbci.co.uk"]), /^\/.+/i],
+];
+
+function trimGluedQueryTail(query) {
+  if (!query || !TAIL_GLUED_RE.test(query)) return query;
+  const parts = query.split("&");
+  let idx = parts.length - 1;
+  while (idx > 0 && !parts[idx].includes("=")) idx -= 1;
+  const seg = parts[idx];
+  const m = TAIL_GLUED_RE.exec(seg);
+  if (m && !(m.index > 0 && seg[m.index - 1] === "=")) {
+    return [...parts.slice(0, idx), seg.slice(0, m.index)].join("&");
+  }
+  for (let j = idx + 1; j < parts.length; j += 1) {
+    const mj = TAIL_GLUED_RE.exec(parts[j]);
+    if (mj) {
+      const tail = mj.index > 0 ? [parts[j].slice(0, mj.index)] : [];
+      return [...parts.slice(0, j), ...tail].join("&");
+    }
+  }
+  return query;
+}
+
+function trimGluedUrlTail(raw) {
+  if (!raw || !TAIL_GLUED_RE.test(raw)) return raw.replace(TRAILING_PUNCT_RE, "");
+  const pm = APPLEPODCASTS_PATH_PREFIX_RE.exec(raw);
+  const pathSafeStart = pm ? pm[0].length : 0;
+  const hashIdx = raw.indexOf("#");
+  if (hashIdx >= 0) {
+    const beforeHash = raw.slice(0, hashIdx);
+    const frag = raw.slice(hashIdx + 1);
+    let beforeTrimmed = beforeHash;
+    let beforeWasTrimmed = false;
+    const qIdx = beforeHash.indexOf("?");
+    if (qIdx >= 0) {
+      const rawQ = beforeHash.slice(qIdx + 1);
+      const trimmedQ = trimGluedQueryTail(rawQ);
+      if (trimmedQ !== rawQ) beforeWasTrimmed = true;
+      const cleanQ = trimmedQ.replace(TRAILING_PUNCT_RE, "");
+      beforeTrimmed = cleanQ ? `${beforeHash.slice(0, qIdx)}?${cleanQ}` : beforeHash.slice(0, qIdx);
+    } else {
+      const sub = beforeHash.slice(Math.min(pathSafeStart, beforeHash.length));
+      const mb = TAIL_GLUED_RE.exec(sub);
+      if (mb) {
+        beforeWasTrimmed = true;
+        beforeTrimmed = beforeHash.slice(0, Math.min(pathSafeStart, beforeHash.length) + mb.index);
+      }
+    }
+    if (beforeWasTrimmed && !frag.startsWith("/v/") && !/^(?:t=\d|vidleaf_ep=[0-9a-f]{16}$)/i.test(frag)) {
+      return beforeTrimmed.replace(TRAILING_PUNCT_RE, "");
+    }
+    const mf = TAIL_GLUED_RE.exec(frag);
+    const trimmedFrag = (mf ? frag.slice(0, mf.index) : frag).replace(TRAILING_PUNCT_RE, "");
+    return trimmedFrag ? `${beforeTrimmed}#${trimmedFrag}` : beforeTrimmed.replace(TRAILING_PUNCT_RE, "");
+  }
+  const qIdx = raw.indexOf("?");
+  if (qIdx < 0) {
+    const sub = raw.slice(Math.min(pathSafeStart, raw.length));
+    const m = TAIL_GLUED_RE.exec(sub);
+    const cut = m ? raw.slice(0, Math.min(pathSafeStart, raw.length) + m.index) : raw;
+    return cut.replace(TRAILING_PUNCT_RE, "");
+  }
+  const beforeQ = raw.slice(0, qIdx);
+  const query = trimGluedQueryTail(raw.slice(qIdx + 1)).replace(TRAILING_PUNCT_RE, "");
+  return query ? `${beforeQ}?${query}` : beforeQ.replace(TRAILING_PUNCT_RE, "");
+}
+
+function scanHttpUrls(text) {
+  const out = [];
+  for (const match of text.matchAll(EMBEDDED_HTTP_RE)) {
+    let chunk = match[0];
+    while (true) {
+      const qPos = chunk.indexOf("?");
+      const hPos = chunk.indexOf("#");
+      if (qPos === -1 && hPos === -1) {
+        out.push(trimGluedUrlTail(chunk));
+        break;
+      }
+      const tailPos = qPos === -1 ? hPos : (hPos === -1 ? qPos : Math.min(qPos, hPos));
+      const sub = chunk.slice(tailPos);
+      const mn = GLUED_NEXT_HTTP_RE.exec(sub);
+      if (!mn) {
+        out.push(trimGluedUrlTail(chunk));
+        break;
+      }
+      const splitAt = tailPos + mn.index + mn[0].length;
+      out.push(trimGluedUrlTail(chunk.slice(0, splitAt)));
+      const rm = EMBEDDED_HTTP_SINGLE_RE.exec(chunk.slice(splitAt));
+      if (!rm) break;
+      chunk = rm[0];
+    }
+  }
+  return out.filter(Boolean);
+}
 
 function parseValidPart(rawP) {
   if (!rawP || !/^[1-9][0-9]{0,3}$/.test(rawP)) return null;
@@ -32,11 +266,7 @@ function extractH5AwakenPart(queryStr) {
   if (!b64 || b64.length % 4 === 1 || !/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) return null;
   b64 += "=".repeat((4 - (b64.length % 4)) % 4);
   let decoded = "";
-  try {
-    decoded = Buffer.from(b64, "base64").toString("utf8").trim();
-  } catch {
-    return null;
-  }
+  try { decoded = Buffer.from(b64, "base64").toString("utf8").trim(); } catch { return null; }
   let openUrl = "";
   if (decoded.startsWith("{")) {
     try {
@@ -56,15 +286,14 @@ function extractH5AwakenPart(queryStr) {
     const u = new URL(openUrl);
     const pVals = u.searchParams.getAll("p");
     return pVals.length === 1 ? parseValidPart(pVals[0]) : null;
-  } catch {
-    return null;
-  }
+  } catch { return null; }
 }
 
 function resolveBiliDeepLink(rawId, tail) {
   const lower = rawId.toLowerCase();
   const vid = lower.startsWith("bv") ? `BV${rawId.slice(2)}` : (lower.startsWith("av") ? `av${rawId.slice(2)}` : `av${rawId}`);
-  const queryStr = tail ? tail.split("#", 1)[0].replace(/^[/?]+/, "") : "";
+  const rawQ = tail ? tail.split("#", 1)[0].replace(/^[/?]+/, "") : "";
+  const queryStr = trimGluedQueryTail(rawQ).replace(TRAILING_PUNCT_RE, "");
   const params = new URLSearchParams(queryStr);
   const pVals = params.getAll("p").map((v) => v.trim()).filter(Boolean);
   const part = pVals.length === 1 ? parseValidPart(pVals[0]) : extractH5AwakenPart(queryStr);
@@ -77,46 +306,204 @@ function resolveBiliDeepLink(rawId, tail) {
   return `https://www.bilibili.com/video/${vid}${out.length ? `?${out.join("&")}` : ""}`;
 }
 
-export function detectPlatform(rawUrl) {
-  let host = "";
-  try {
-    host = new URL(rawUrl).hostname.toLowerCase();
-  } catch {
-    return "unknown";
+function isRedirectorEndpoint(host, pathname) {
+  const rule = REDIRECTOR_RULES.get(host);
+  if (!rule) return false;
+  return rule[0] === null || rule[0].has(pathname);
+}
+
+function unwrapRedirectUrl(rawUrl) {
+  if (typeof rawUrl !== "string" || !rawUrl || rawUrl.length > 2048 || !/^https?:\/\//i.test(rawUrl)) return null;
+  if (/[\s\x00-\x1f\x7f\\]/.test(rawUrl)) return null;
+  let u;
+  try { u = new URL(rawUrl); } catch { return null; }
+  if (u.username || u.password || u.port || u.host.includes(":")) return null;
+  const host = u.hostname.toLowerCase();
+  const rule = REDIRECTOR_RULES.get(host);
+  if (!rule) return null;
+  const [allowedPaths, paramNames] = rule;
+  if (allowedPaths !== null && !allowedPaths.has(u.pathname)) return null;
+  const matched = [];
+  for (const name of paramNames) {
+    const vals = u.searchParams.getAll(name);
+    if (vals.length) matched.push(...vals);
   }
+  if (matched.length !== 1 || !matched[0].trim()) return null;
+  let inner = matched[0].trim();
+  if (/^https?%3a/i.test(inner)) {
+    try { inner = decodeURIComponent(inner).trim(); } catch { return null; }
+  }
+  if (inner.startsWith("//")) inner = `https:${inner}`;
+  inner = trimGluedUrlTail(inner);
+  if (!inner || inner.length > 2048 || !/^https?:\/\//i.test(inner) || /[\s\x00-\x1f\x7f\\]/.test(inner)) return null;
+  let iu;
+  try { iu = new URL(inner); } catch { return null; }
+  const ihost = iu.hostname.toLowerCase();
+  if (!ihost || iu.username || iu.password || iu.port || iu.host.includes(":")) return null;
+  if (["vidleaf.app", "www.vidleaf.app", "m.vidleaf.app"].includes(ihost) || isRedirectorEndpoint(ihost, iu.pathname)) return null;
+  return detectPlatformDirect(inner) !== "unknown" ? inner : null;
+}
+
+function isXimalayaSound(u, depth = 0) {
+  const host = u.hostname.toLowerCase();
+  const path = u.pathname || "";
+  if (!XIMALAYA_HOSTS.has(host) || ((host === "ximalaya.com" || host === "www.ximalaya.com") && /^\/album\/\d+\.xml$/i.test(path))) {
+    return false;
+  }
+  if (/^\/(?:selfshare\/|[1-9][0-9]{0,19}\/)?sound\/[1-9][0-9]{0,19}\/?$/.test(path)) return true;
+  const mc = /^\/([a-z][a-z0-9_-]{1,31})\/[1-9][0-9]{0,19}\/[1-9][0-9]{0,19}\/?$/.exec(path);
+  if (mc && !XIMALAYA_RESERVED_SLUGS.has(mc[1])) return true;
+  if (depth === 0 && /^\/jt\/[A-Za-z0-9_-]{1,32}\/?$/.test(path)) {
+    const jtVals = u.searchParams.getAll("jt").map((v) => v.trim()).filter(Boolean);
+    if (jtVals.length === 1 && jtVals[0].length <= 2048 && !/[\s\x00-\x1f\x7f\\]/.test(jtVals[0])) {
+      try {
+        const inner = new URL(jtVals[0]);
+        if ((inner.protocol === "http:" || inner.protocol === "https:") && !inner.username && !inner.password && !inner.port) {
+          return isXimalayaSound(inner, 1);
+        }
+      } catch { return false; }
+    }
+  }
+  return false;
+}
+
+function isCctvVideo(u) {
+  const host = u.hostname.toLowerCase();
+  const path = u.pathname || "";
+  if (!host || !CCTV_HOST_RE.test(host) || /^\/(?:live|epg)(?:\/|$)/i.test(path)) return false;
+  if (/^\/\d{4}\/\d{2}\/\d{2}\/VIDE[A-Za-z0-9]{10,40}\.s?html$/.test(path) ||
+      /^\/(?:v\/v1\/)?VIDE[A-Za-z0-9]{10,40}\.s?html$/.test(path) ||
+      /^\/video\/[A-Za-z0-9_-]{1,32}\/[0-9a-fA-F]{32}\/?$/.test(path)) {
+    return true;
+  }
+  for (const qk of ["guid", "pid"]) {
+    const vals = u.searchParams.getAll(qk).map((v) => v.trim()).filter(Boolean);
+    if (vals.length === 1 && /^[0-9a-fA-F]{32}$/.test(vals[0])) return true;
+  }
+  if (/^\/\d{4}\/\d{2}\/\d{2}\/ARTI[A-Za-z0-9]{10,40}\.s?html$/.test(path)) {
+    const sub = host.endsWith(".cctv.com") ? host.slice(0, -9) : (host.endsWith(".cntv.cn") ? host.slice(0, -8) : "");
+    return Boolean(sub && /^[a-z0-9]{1,24}$/.test(sub));
+  }
+  return false;
+}
+
+function isExcludedPodcastrssHost(host) {
+  if (!host || host === "localhost" || [".localhost", ".local", ".internal", ".arpa"].some((s) => host.endsWith(s))) return true;
+  if (isIP(host.replace(/^\[|\]$/g, "")) !== 0) return true;
+  if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/.test(host)) return true;
+  if (/^\d+$/.test(host.slice(host.lastIndexOf(".") + 1))) return true;
+  for (const dom of PODCASTRSS_EXCLUDED_DOMAINS) {
+    if (host === dom || host.endsWith(`.${dom}`)) return true;
+  }
+  return (
+    PODCASTRSS_CLOUD_DRIVE_HOSTS.has(host) ||
+    PODCASTRSS_CLOUD_DRIVE_SUFFIXES.some((s) => host.endsWith(s)) ||
+    /(?:^|\.)lanzou[a-z0-9]*\.com$/.test(host)
+  );
+}
+
+function isPodcastrssUrl(u, rawUrl) {
+  if ((u.protocol !== "http:" && u.protocol !== "https:") || u.username || u.password || u.port || u.host.includes(":")) return false;
+  if (typeof rawUrl === "string" && rawUrl.includes("\\")) return false;
+  const host = u.hostname.toLowerCase();
+  if (isExcludedPodcastrssHost(host)) return false;
+  const path = u.pathname || "";
+  const query = u.search ? u.search.slice(1) : "";
+  if (path.includes("://") || query.includes("://") || !path || path === "/" ||
+      /(?:^|\/)sitemap[^/]*\.xml$|\/(?:robots\.txt|opensearch\.xml|manifest\.xml|browserconfig\.xml|crossdomain\.xml)$/i.test(path)) {
+    return false;
+  }
+  let matched = (host.startsWith("feeds.") || host.startsWith("rss.") || host.startsWith("feed.")) && path.length > 1 && path.startsWith("/");
+  if (!matched) {
+    for (const [hosts, pattern] of PODCASTRSS_KNOWN_HOST_PATHS) {
+      if (hosts.has(host)) {
+        matched = pattern.test(path);
+        break;
+      }
+    }
+  }
+  if (!matched) {
+    matched = /\.(?:rss|xml)$/i.test(path) || /^\/(?:.*\/)?(?:feed\/podcast|podcast\/feed|podcast\/rss|episodes\/feed|rss|feed)\/?$/i.test(path);
+  }
+  if (!matched) return false;
+  const frag = u.hash ? u.hash.slice(1) : "";
+  if (frag && frag.toLowerCase().startsWith("vidleaf_ep=") && !/^vidleaf_ep=[0-9a-fA-F]{16}$/.test(frag)) return false;
+  return true;
+}
+
+function detectPlatformDirect(rawUrl) {
+  if (typeof rawUrl !== "string" || !rawUrl || /[\s\x00-\x1f\x7f\\]/.test(rawUrl)) return "unknown";
+  let u;
+  try { u = new URL(rawUrl); } catch { return "unknown"; }
+  if ((u.protocol !== "http:" && u.protocol !== "https:") || u.username || u.password) return "unknown";
+  const host = u.hostname.toLowerCase();
+  const path = u.pathname || "";
+  if (!host || isRedirectorEndpoint(host, path)) return "unknown";
   const bare = host.startsWith("www.") || host.startsWith("m.") ? host.slice(host.indexOf(".") + 1) : host;
+
   if (["youtube.com", "youtu.be", "youtube-nocookie.com"].includes(bare) || host === "music.youtube.com") return "youtube";
   if (["bilibili.com", "b23.tv", "bilibili.tv", "biliintl.com", "bili.im", "bili2233.cn"].includes(bare)) return "bilibili";
   if (bare === "tiktok.com" || ["vm.tiktok.com", "vt.tiktok.com"].includes(host)) return "tiktok";
   if (bare === "vimeo.com" || host === "player.vimeo.com") return "vimeo";
   if (["douyin.com", "iesdouyin.com"].includes(bare) || host === "v.douyin.com") return "douyin";
   if (["xiaohongshu.com", "rednote.com", "xhslink.com", "xhslink.cn"].includes(bare)) return "xiaohongshu";
-  if (["facebook.com", "fb.watch"].includes(bare) || ["web.facebook.com", "fb.com"].includes(host)) return "facebook";
+  if (["facebook.com", "fb.watch", "fb.com"].includes(bare) || ["web.facebook.com", "mbasic.facebook.com"].includes(host)) return "facebook";
   if (["x.com", "twitter.com", "t.co"].includes(bare) || ["mobile.twitter.com", "mobile.x.com"].includes(host)) return "x";
+  if (XIAOYUZHOU_HOSTS.has(host)) return /^\/episode\/[0-9a-fA-F]{24}\/?$/.test(path) ? "xiaoyuzhou" : "unknown";
+  if (XIMALAYA_SHORT_HOSTS.has(host)) return path.replace(/^\/+|\/+$/g, "") ? "ximalaya" : "unknown";
+  if (XIMALAYA_HOSTS.has(host) && !((host === "ximalaya.com" || host === "www.ximalaya.com") && /^\/album\/\d+\.xml$/i.test(path))) {
+    return isXimalayaSound(u) ? "ximalaya" : "unknown";
+  }
+  if (APPLEPODCASTS_HOSTS.has(host)) {
+    if (!/^(?:\/[A-Za-z]{2})?\/podcast\/(?:[^/?#]+\/)?id[1-9][0-9]{4,14}\/?$/.test(path)) return "unknown";
+    const iVals = u.searchParams.getAll("i");
+    if (!iVals.length || (iVals.length === 1 && (!iVals[0] || /^[1-9][0-9]{5,19}$/.test(iVals[0])))) return "applepodcasts";
+    return "unknown";
+  }
+  if (TOUTIAO_HOSTS.has(host)) return (/^\/video\/[0-9]{10,25}\/?$/.test(path) || /^\/is\/[A-Za-z0-9_-]{1,64}\/?$/.test(path)) ? "toutiao" : "unknown";
+  if (IXIGUA_HOSTS.has(host)) return /^\/(?:video\/)?[0-9]{10,25}\/?$/.test(path) ? "toutiao" : "unknown";
+  if (host === "v.ixigua.com") return path.replace(/^\/+|\/+$/g, "") ? "toutiao" : "unknown";
+  if (CCTV_HOST_RE.test(host)) return isCctvVideo(u) ? "cctv" : "unknown";
+  if (isPodcastrssUrl(u, rawUrl)) return "podcastrss";
   return "unknown";
+}
+
+export function detectPlatform(rawUrl) {
+  const unwrapped = unwrapRedirectUrl(rawUrl);
+  return unwrapped !== null ? detectPlatformDirect(unwrapped) : detectPlatformDirect(rawUrl);
 }
 
 export function extractVideoUrl(rawInput) {
   const text = String(rawInput || "").trim();
   if (!text) throw new Error("Video URL or share text cannot be empty.");
-  const hasBiliDeep = text.toLowerCase().includes("bilibili://video/");
+  const lowerText = text.toLowerCase();
+  const hasBiliDeep = lowerText.includes("bilibili://") || lowerText.includes("biliintl://");
   const limit = hasBiliDeep ? MAX_BILI_DEEP_LINK_INPUT : MAX_SHARE_INPUT;
   if (text.length > limit) throw new Error(`Input exceeds ${limit} characters; pass a single video URL or share snippet.`);
 
   if (hasBiliDeep) {
+    const bg = text.match(BILI_BANGUMI_DEEP_RE);
+    if (bg) return `https://www.bilibili.com/bangumi/play/ep${bg[1].slice(2)}`;
+    const intl = text.match(BILIINTL_DEEP_RE);
+    if (intl) return `https://www.bilibili.tv/en/video/${intl[1]}`;
     const dm = text.match(BILI_DEEP_RE);
-    if (dm) return resolveBiliDeepLink(dm[1], (dm[2] || "").replace(TRAILING_PUNCT_RE, ""));
+    if (dm) return resolveBiliDeepLink(dm[1], dm[2] || "");
   }
 
-  const matches = Array.from(text.matchAll(URL_RE), (m) => m[0].replace(TRAILING_PUNCT_RE, ""));
-  if (matches.length > 0) {
-    const supported = matches.find((u) => detectPlatform(u) !== "unknown");
-    return supported || matches[0];
+  const matches = scanHttpUrls(text);
+  for (const candidate of matches) {
+    const unwrapped = unwrapRedirectUrl(candidate);
+    if (unwrapped !== null) return unwrapped;
+    if (detectPlatformDirect(candidate) !== "unknown") return candidate;
   }
+
   for (const bm of text.matchAll(BARE_HOST_URL_RE)) {
-    const candidate = `https://${bm[1].replace(TRAILING_PUNCT_RE, "")}`;
-    if (detectPlatform(candidate) !== "unknown") return candidate;
+    const candidate = `https://${trimGluedUrlTail(bm[1])}`;
+    const unwrapped = unwrapRedirectUrl(candidate);
+    if (unwrapped !== null) return unwrapped;
+    if (detectPlatformDirect(candidate) !== "unknown") return candidate;
   }
+
   const bv = text.match(BV_RE);
   if (bv) {
     const part = parseValidPart(bv[2]);
@@ -127,7 +514,13 @@ export function extractVideoUrl(rawInput) {
     const part = parseValidPart(av[2]);
     return `https://www.bilibili.com/video/av${av[1]}${part && part > 1 ? `?p=${part}` : ""}`;
   }
-  throw new Error("No supported video URL found. Provide a link from YouTube, Bilibili, TikTok, Vimeo, Facebook, Douyin, Xiaohongshu, or X.");
+  if (matches.length > 0) return matches[0];
+
+  throw new Error(
+    "No supported video or podcast URL found. Provide a public link from YouTube, Bilibili, " +
+    "TikTok, Vimeo, Facebook, Douyin, Xiaohongshu, X (Twitter), Xiaoyuzhou, Ximalaya, " +
+    "Apple Podcasts, Podcast RSS, Toutiao/Xigua, or CCTV."
+  );
 }
 
 export function formatTimestamp(seconds) {
@@ -147,6 +540,38 @@ export function formatSrtTimestamp(seconds) {
   const ms = msTotal % 1000;
   const pad = (n, w = 2) => String(n).padStart(w, "0");
   return `${pad(hrs)}:${pad(mins)}:${pad(secs)},${pad(ms, 3)}`;
+}
+
+function domainSwapShortcut(targetUrl, platform, root) {
+  try {
+    const u = new URL(targetUrl);
+    const h = u.hostname.toLowerCase();
+    if (platform === "youtube" && ["www.youtube.com", "youtube.com", "m.youtube.com"].includes(h) &&
+        (u.pathname === "/watch" || u.pathname === "/watch/" || ["/shorts/", "/live/", "/embed/"].some((p) => u.pathname.startsWith(p)))) {
+      const pathNorm = u.pathname === "/watch/" ? "/watch" : u.pathname;
+      return `${root}${pathNorm}${u.search}`;
+    }
+    if (platform === "bilibili" && ["www.bilibili.com", "bilibili.com", "m.bilibili.com"].includes(h) &&
+        ["/video/", "/bangumi/play/", "/cheese/play/"].some((p) => u.pathname.startsWith(p))) {
+      return `${root}${u.pathname}${u.search}`;
+    }
+    if (platform === "x" && ["x.com", "www.x.com", "m.x.com", "mobile.x.com", "twitter.com", "www.twitter.com", "m.twitter.com", "mobile.twitter.com"].includes(h) &&
+        (u.pathname.includes("/status/") || u.pathname.includes("/statuses/") || ["/i/status/", "/i/web/status/", "/statuses/"].some((p) => u.pathname.startsWith(p)))) {
+      return `${root}${u.pathname}`;
+    }
+    if (platform === "douyin" && ["www.douyin.com", "douyin.com", "m.douyin.com", "iesdouyin.com", "www.iesdouyin.com"].includes(h)) {
+      const dm = /^\/(?:share\/)?video\/([0-9]{18,25})\/?$/.exec(u.pathname);
+      if (dm) return `${root}/video/${dm[1]}`;
+    }
+    if (platform === "facebook" && ["www.facebook.com", "facebook.com", "m.facebook.com", "web.facebook.com", "mbasic.facebook.com"].includes(h) &&
+        (u.pathname === "/watch" || u.pathname === "/watch/")) {
+      const vVals = u.searchParams.getAll("v");
+      if (vVals.length === 1 && /^[1-9][0-9]{9,19}$/.test(vVals[0])) {
+        return `${root}/watch?v=${vVals[0]}`;
+      }
+    }
+  } catch {}
+  return null;
 }
 
 export function buildOpenUrl(rawInput, { goal = "transcript", locale = "", startSeconds = null, baseUrl = DEFAULT_BASE_URL } = {}) {
@@ -171,21 +596,7 @@ export function buildOpenUrl(rawInput, { goal = "transcript", locale = "", start
   };
   const openUrl = makeOpen(goal);
   const summaryOpenUrl = makeOpen("summary");
-  let domainSwapUrl = null;
-  try {
-    const u = new URL(targetUrl);
-    const h = u.hostname.toLowerCase();
-    if (platform === "youtube" && ["www.youtube.com", "youtube.com", "m.youtube.com"].includes(h) &&
-        (u.pathname === "/watch" || ["/shorts/", "/live/", "/embed/"].some((p) => u.pathname.startsWith(p)))) {
-      domainSwapUrl = `${root}${u.pathname}${u.search}`;
-    } else if (platform === "bilibili" && ["www.bilibili.com", "bilibili.com", "m.bilibili.com"].includes(h) &&
-        ["/video/", "/bangumi/play/", "/cheese/play/"].some((p) => u.pathname.startsWith(p))) {
-      domainSwapUrl = `${root}${u.pathname}${u.search}`;
-    } else if (platform === "x" && ["x.com", "www.x.com", "twitter.com", "www.twitter.com"].includes(h) &&
-        (u.pathname.includes("/status/") || u.pathname.startsWith("/i/status/"))) {
-      domainSwapUrl = `${root}${u.pathname}`;
-    }
-  } catch {}
+  const domainSwapUrl = domainSwapShortcut(targetUrl, platform, root);
   const label = goal === "summary" ? "Chapter Summary in Vidleaf" : "Read Transcript in Vidleaf";
   return {
     extracted_url: targetUrl,
@@ -327,7 +738,7 @@ export class VidleafClient {
         source_url: meta.url || links.extracted_url,
         open_url: links.open_url,
         summary_open_url: links.summary_open_url,
-        message: "This video has no existing platform captions. Open the Vidleaf link to inspect duration/free allowance and confirm speech-to-text transcription.",
+        message: "This video or podcast episode has no existing platform captions. Open the Vidleaf link to inspect duration/free allowance and confirm speech-to-text transcription.",
         total_cues: 0,
         returned_cues: 0,
         has_more: false,
@@ -420,7 +831,7 @@ export class VidleafClient {
           total_hits: 0,
           has_more: false,
           hits: [],
-          message: "This video has no existing platform captions. Open the Vidleaf link to confirm speech-to-text transcription first.",
+          message: "This video or podcast episode has no existing platform captions. Open the Vidleaf link to confirm speech-to-text transcription first.",
         };
       }
       throw err;
