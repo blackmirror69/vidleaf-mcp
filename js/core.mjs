@@ -2,7 +2,7 @@
 
 import { isIP } from "node:net";
 
-export const VERSION = "1.3.0";
+export const VERSION = "1.4.0";
 export const DEFAULT_BASE_URL = "https://vidleaf.app";
 export const ALLOWED_LOCALES = ["zh", "zh-Hant", "en", "pt-BR", "ja", "es"];
 export const ALLOWED_GOALS = ["transcript", "summary"];
@@ -34,6 +34,16 @@ const URL_STOP_CHARS = QUERY_HARD_STOP_CHARS + TAIL_GLUED_CHARS;
 
 const TAIL_GLUED_RE = new RegExp(`[${TAIL_GLUED_CHARS}]`, "u");
 const GLUED_NEXT_HTTP_RE = new RegExp(`[${TAIL_GLUED_CHARS}][^:/\\\\?=%&]*?(?=https?://)`, "iu");
+const HTTP_SCHEME_GLOBAL_RE = /https?:\/\//gi;
+const HTTP_SCHEME_START_RE = /^https?:\/\//i;
+const GLUED_HTTP_BOUNDARY = new Set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/_-");
+
+const YT_ID_RE = /^[A-Za-z0-9_-]{11}$/;
+const YT_BILI_PREFIX_RE = /^BV1[0-9A-Za-z]{8}$/;
+const FILMOT_HOSTS = new Set(["filmot.com", "www.filmot.com"]);
+const FILMOT_VIDEO_PATH_RE = /^\/(?:video|sidebyside)\/([A-Za-z0-9_-]{11})(?:\/[^\\]*)?$/;
+const BARE_YT_ROOT_HOSTS = new Set(["youtube.com", "www.youtube.com", "m.youtube.com"]);
+const BARE_YT_ROOT_ID_RE = /^\/([A-Za-z0-9_-]{11})\/?$/;
 
 const REDIRECTOR_RULES = new Map([
   ["link.wtturl.cn", [null, ["target", "url", "pfurl", "u"]]],
@@ -60,7 +70,7 @@ const REDIRECTOR_RULES = new Map([
 
 const APPLEPODCASTS_URL_BODY =
   `(?:podcasts|itunes)\\.apple\\.com(?:/[A-Za-z]{2})?/podcast/` +
-  `(?:[^/${QUERY_HARD_STOP_CHARS}?#]+/)?id[1-9][0-9]{4,14}/?(?![0-9A-Za-z_/%-])` +
+  `(?:[^/${QUERY_HARD_STOP_CHARS}?#]+/)?id[1-9][0-9]{4,14}/?(?:(?=https?://)|(?![0-9A-Za-z_/%-]))` +
   `(?:[?#][^${QUERY_HARD_STOP_CHARS}]*)?`;
 const APPLEPODCASTS_PATH_PREFIX_RE = new RegExp(
   `^(?:https?://|//)?(?:podcasts|itunes)\\.apple\\.com(?:/[A-Za-z]{2})?/podcast/` +
@@ -87,10 +97,10 @@ const REDIRECTOR_HOST_BODY =
   `c\\.pc\\.qq\\.com|weixin110\\.qq\\.com|(?:www\\.|m\\.)?weibo\\.cn|(?:www\\.)?google\\.com|` +
   `lm?\\.facebook\\.com|out\\.reddit\\.com|t\\.umblr\\.com|ref\\.gamer\\.com\\.tw)`;
 const BARE_STANDARD_HOST_BODY =
-  `(?:(?:(?:www|m|music)\\.)?youtube\\.com|(?:www\\.)?youtube-nocookie\\.com|youtu\\.be|` +
+  `(?:(?:(?:www|m|music)\\.)?youtube\\.com|(?:www\\.)?youtube-nocookie\\.com|(?:www\\.)?filmot\\.com|youtu\\.be|` +
   `(?:(?:www|m)\\.)?bilibili\\.com|(?:www\\.)?(?:bilibili\\.tv|biliintl\\.com)|b23\\.tv|bili\\.im|bili2233\\.cn|` +
   `(?:(?:www|m|vm|vt)\\.)?tiktok\\.com|(?:(?:www|m|player)\\.)?vimeo\\.com|` +
-  `(?:(?:www|m)\\.)?douyin\\.com|(?:www\\.)?iesdouyin\\.com|v\\.douyin\\.com|` +
+  `(?:(?:v|www|m|jingxuan)\\.)?douyin\\.com|(?:www\\.)?iesdouyin\\.com|` +
   `(?:(?:www|m)\\.)?(?:xiaohongshu|rednote)\\.com|(?:www\\.)?xhslink\\.(?:com|cn)|` +
   `(?:(?:www|m|web|mbasic)\\.)?facebook\\.com|(?:(?:www|m)\\.)?fb\\.com|fb\\.watch|` +
   `(?:(?:www|m|mobile)\\.)?(?:x|twitter)\\.com|t\\.co|` +
@@ -100,6 +110,77 @@ const BARE_STANDARD_HOST_BODY =
   `(?:feeds|rss|feed)\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+|` +
   `(?:www\\.)?(?:anchor\\.fm|omnycontent\\.com|audioboom\\.com|pinecast\\.com|spreaker\\.com)|` +
   `api\\.substack\\.com|podcasts\\.files\\.bbci\\.co\\.uk|${REDIRECTOR_HOST_BODY})`;
+
+const WWW_M_HOSTS =
+  `(?:(?:bilibili|youtube|douyin|xiaohongshu|rednote|facebook|vimeo|tiktok|` +
+  `xiaoyuzhoufm|ximalaya|toutiao|ixigua|x|twitter)\\.com|vidleaf\\.app)`;
+const WWW_CAPABLE_HOSTS =
+  `(?:(?:bilibili|youtube|filmot|douyin|xiaohongshu|rednote|facebook|vimeo|tiktok|` +
+  `xiaoyuzhoufm|ximalaya|toutiao|ixigua|x|twitter)\\.com|` +
+  `vidleaf\\.app|youtube-nocookie\\.com|bilibili\\.tv|biliintl\\.com|iesdouyin\\.com|` +
+  `xhslink\\.(?:com|cn)|xima\\.tv|anchor\\.fm|omnycontent\\.com|audioboom\\.com|pinecast\\.com|spreaker\\.com)`;
+const SPACED_WWW_TOKEN = `w(?:[ \\t]*w){0,3}`;
+const SPACED_THREE_W = `w(?:[ \\t]*w){2}`;
+const REPAIRABLE_HOST_PREFIX =
+  `(?:(?:${SPACED_WWW_TOKEN}[ \\t]*\\.(?:[ \\t]+|/|\\.)?|${SPACED_THREE_W}(?:[ \\t]+|/)?|\\.)${WWW_CAPABLE_HOSTS}` +
+  `|m[ \\t]*\\.(?:[ \\t]+|/)?${WWW_M_HOSTS}` +
+  `|mobile[ \\t]*\\.[ \\t]*(?:x|twitter|ximalaya)\\.com|player[ \\t]*\\.[ \\t]*vimeo\\.com|(?:vm|vt)[ \\t]*\\.[ \\t]*tiktok\\.com|` +
+  `(?:podcasts|itunes)[ \\t]*\\.[ \\t]*apple\\.com|v[ \\t]*\\.[ \\t]*(?:douyin|ixigua)\\.com|jingxuan[ \\t]*\\.[ \\t]*douyin\\.com|` +
+  `music[ \\t]*\\.[ \\t]*youtube\\.com|api[ \\t]*\\.[ \\t]*substack\\.com|` +
+  `${BARE_STANDARD_HOST_BODY})`;
+const EXACT_REPAIRABLE_HOST_RE = new RegExp(
+  `^(?:(?:w{1,4}\\.)?${WWW_CAPABLE_HOSTS}` +
+  `|m\\.${WWW_M_HOSTS}` +
+  `|(?:web|mbasic)\\.facebook\\.com|(?:www\\.|m\\.)?fb\\.com|mobile\\.(?:x|twitter|ximalaya)\\.com` +
+  `|player\\.vimeo\\.com|(?:vm|vt)\\.tiktok\\.com|(?:podcasts|itunes)\\.apple\\.com` +
+  `|v\\.(?:douyin|ixigua)\\.com|jingxuan\\.douyin\\.com|music\\.youtube\\.com` +
+  `|youtu\\.be|b23\\.tv|bili\\.im|bili2233\\.cn|fb\\.watch|t\\.co|api\\.substack\\.com|podcasts\\.files\\.bbci\\.co\\.uk` +
+  `|(?:(?:www|tv|app|v|m|news|sports|english)\\.)?(?:cctv\\.com|cntv\\.cn)` +
+  `|(?:feeds|rss|feed)\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+` +
+  `|${REDIRECTOR_HOST_BODY})$`,
+  "i"
+);
+const SPACED_EXPLICIT_HOST_RE = /(?<![A-Za-z0-9@:/\\?=#%.\-])(https?:\/\/|\/\/)([A-Za-z0-9.-]+(?:[ \t]+[A-Za-z0-9.-]+){1,8})(?=[/?#])/gi;
+const HTTP_ONLY_TYPO_SCHEMES = new Set(["http", "ttp", "tp", "p", "htp", "hhttp", "hhtp", "htpp", "httpp"]);
+const DAMAGED_SCHEME_PREFIX =
+  `(?:(https|ttps|tps|htps|htts|hhttps|hhtps|htpps|httpps|httpss|httsp|http|ttp|htp|hhttp|hhtp|htpp|httpp)` +
+  `(?:[ \\t]*[:\uff1a][ \\t]*[/\uff0f]{1,3}(?:[ \\t]+[/\uff0f]{2})?[ \\t]*|[ \\t]*[/\uff0f]{2,3}[ \\t]*|[:\uff1a][ \\t]*)|` +
+  `(ps|s|tp|p)(?:[:\uff1a][ \\t]*[/\uff0f]{1,3}[ \\t]*|[/\uff0f]{2}[ \\t]*)|` +
+  `[:\uff1a][ \\t]*[/\uff0f]{1,3}[ \\t]*)`;
+const REPAIR_SCHEME_RE = new RegExp(
+  `(?<![A-Za-z0-9@:/\\\\?=#%.\\-])${DAMAGED_SCHEME_PREFIX}(?=(?:${REPAIRABLE_HOST_PREFIX}|${REDIRECTOR_HOST_BODY})(?:[/?#]|$))`,
+  "giu"
+);
+const REPAIR_LEADING_SLASH_RE = new RegExp(
+  `(?<![A-Za-z0-9@:/\\\\?=#%.\uff1a\uff0f\\-])[/\uff0f]{1,2}(?=${REPAIRABLE_HOST_PREFIX}(?:[/?#]|$))`,
+  "giu"
+);
+const REPAIR_GLUED_HTTP_WWW_RE = new RegExp(
+  `(?<![A-Za-z0-9@:/\\\\?=#%.\\-])(https?)(?=${SPACED_THREE_W}[ \\t]*\\.${WWW_CAPABLE_HOSTS}(?:[/?#]|$))`,
+  "gi"
+);
+const REPAIR_WWW_PREFIX_RE = new RegExp(
+  `(?<![A-Za-z0-9@:/\\\\?=#%.\\-])(https?://|//)?(?:${SPACED_WWW_TOKEN}[ \\t]*\\.(?:[ \\t]+|/|\\.)?|${SPACED_THREE_W}(?:[ \\t]+|/)?|\\.)(?=${WWW_CAPABLE_HOSTS}(?:[/?#]|$))`,
+  "gi"
+);
+const REPAIR_SUBDOMAIN_SEP_RE = new RegExp(
+  `(?<![A-Za-z0-9@:/\\\\?=#%.\\-])((?:https?://|//)?(?:` +
+  `m(?=[ \\t]*\\.(?:[ \\t]+|/)?${WWW_M_HOSTS}(?:[/?#]|$))|` +
+  `mobile(?=[ \\t]*\\.[ \\t]*(?:x|twitter|ximalaya)\\.com(?:[/?#]|$))|` +
+  `player(?=[ \\t]*\\.[ \\t]*vimeo\\.com(?:[/?#]|$))|` +
+  `(?:vm|vt)(?=[ \\t]*\\.[ \\t]*tiktok\\.com(?:[/?#]|$))|` +
+  `(?:podcasts|itunes)(?=[ \\t]*\\.[ \\t]*apple\\.com(?:[/?#]|$))|` +
+  `v(?=[ \\t]*\\.[ \\t]*(?:douyin|ixigua)\\.com(?:[/?#]|$))|` +
+  `jingxuan(?=[ \\t]*\\.[ \\t]*douyin\\.com(?:[/?#]|$))|` +
+  `music(?=[ \\t]*\\.[ \\t]*youtube\\.com(?:[/?#]|$))|` +
+  `api(?=[ \\t]*\\.[ \\t]*substack\\.com(?:[/?#]|$))))[ \\t]*\\.(?:[ \\t]+|/)?`,
+  "gi"
+);
+const GLUED_TITLE_RE = /^(?=[^:/\\?#@=%\r\n]*[【\u3400-\u9fff \t])[^:/\\?#@=%\r\n]*?[A-Za-z0-9](?=https?:\/\/)/gim;
+const CLIPPED_HTTP_INLINE_RE = new RegExp(
+  `(?<![A-Za-z0-9@:/\\\\?=#%&.\\-])(://|ttps://|tps://|ttp://)(?=[A-Za-z0-9])([^${QUERY_HARD_STOP_CHARS}]+)`,
+  "giu"
+);
 const BARE_HOST_URL_RE = new RegExp(
   `(?<![A-Za-z0-9@:/\\\\?=#%.\\-])(?://)?(` +
   `${APPLEPODCASTS_URL_BODY}|${DOUYIN_MODAL_URL_BODY}|` +
@@ -120,7 +201,7 @@ const XIAOYUZHOU_HOSTS = new Set(["xiaoyuzhoufm.com", "www.xiaoyuzhoufm.com", "m
 const XIMALAYA_HOSTS = new Set(["ximalaya.com", "www.ximalaya.com", "m.ximalaya.com", "mobile.ximalaya.com"]);
 const XIMALAYA_SHORT_HOSTS = new Set(["xima.tv", "www.xima.tv"]);
 const XIMALAYA_RESERVED_SLUGS = new Set([
-  "sound", "album", "albums", "zhubo", "selfshare", "channel", "revision",
+  "sound", "album", "albums", "zhubo", "selfshare", "gatekeeper", "channel", "revision",
   "m-revision", "jt", "mobile", "mobile-playpage", "v1", "v2", "v3",
   "tracks", "download", "search", "live", "ting", "my", "discovery", "explore",
 ]);
@@ -135,7 +216,7 @@ const PODCASTRSS_EXCLUDED_DOMAINS = [
   "douyin.com", "iesdouyin.com", "xiaohongshu.com", "rednote.com", "xhslink.com", "xhslink.cn",
   "facebook.com", "fb.watch", "fb.com", "vimeo.com", "tiktok.com", "x.com", "twitter.com", "t.co",
   "xiaoyuzhoufm.com", "xima.tv", "podcasts.apple.com", "itunes.apple.com",
-  "toutiao.com", "ixigua.com", "cctv.com", "cntv.cn", "downsub.com", "savesubs.com",
+  "toutiao.com", "ixigua.com", "cctv.com", "cntv.cn", "downsub.com", "savesubs.com", "filmot.com",
 ];
 const PODCASTRSS_CLOUD_DRIVE_HOSTS = new Set([
   "pan.quark.cn", "pan.baidu.com", "alipan.com", "www.alipan.com",
@@ -220,32 +301,92 @@ function trimGluedUrlTail(raw) {
   return query ? `${beforeQ}?${query}` : beforeQ.replace(TRAILING_PUNCT_RE, "");
 }
 
+function validYtId(vid) {
+  return Boolean(vid && YT_ID_RE.test(vid) && !YT_BILI_PREFIX_RE.test(vid));
+}
+
+function isBareYoutubeRootId(seg) {
+  return validYtId(seg) && /[A-Z0-9_-]/.test(seg);
+}
+
+function filmotYoutubeId(rawPath) {
+  if (!rawPath || /(?:^|\/)\.\.(?:\/|$)/.test(rawPath)) return "";
+  const m = FILMOT_VIDEO_PATH_RE.exec(rawPath);
+  return m && validYtId(m[1]) ? m[1] : "";
+}
+
+function parseRawHttpParts(rawUrl) {
+  const m = /^(https?):\/\/([^/?#]+)([^?#]*)/i.exec(rawUrl || "");
+  if (!m) return null;
+  return { scheme: m[1].toLowerCase(), authority: m[2], rawPath: m[3] || "" };
+}
+
+function douyinShareVideoId(rawParts) {
+  if (!rawParts || (rawParts.scheme !== "http" && rawParts.scheme !== "https") || rawParts.rawPath.includes(";")) {
+    return "";
+  }
+  const host = rawParts.authority.toLowerCase();
+  let m = null;
+  if (host === "jingxuan.douyin.com") {
+    m = /^\/m\/video\/([0-9]{10,25})\/?$/.exec(rawParts.rawPath);
+  } else if (host === "iesdouyin.com" || host === "www.iesdouyin.com") {
+    m = /^\/xg\/video\/([1-9][0-9]{9,24})\/?$/.exec(rawParts.rawPath);
+  }
+  return m ? m[1] : "";
+}
+
+function splitGluedHttpUrls(candidate) {
+  if (!HTTP_SCHEME_START_RE.test(candidate)) return [candidate];
+  const cuts = [];
+  for (const m of candidate.matchAll(HTTP_SCHEME_GLOBAL_RE)) {
+    if (m.index > 0 && GLUED_HTTP_BOUNDARY.has(candidate[m.index - 1])) {
+      cuts.push(m.index);
+    }
+  }
+  if (!cuts.length) return [candidate];
+  const pieces = [];
+  let start = 0;
+  for (const cut of cuts) {
+    pieces.push(candidate.slice(start, cut));
+    start = cut;
+  }
+  pieces.push(candidate.slice(start));
+  return pieces;
+}
+
 function scanHttpUrls(text) {
-  const out = [];
+  const rawChunks = [];
   for (const match of text.matchAll(EMBEDDED_HTTP_RE)) {
     let chunk = match[0];
     while (true) {
       const qPos = chunk.indexOf("?");
       const hPos = chunk.indexOf("#");
       if (qPos === -1 && hPos === -1) {
-        out.push(trimGluedUrlTail(chunk));
+        rawChunks.push(chunk);
         break;
       }
       const tailPos = qPos === -1 ? hPos : (hPos === -1 ? qPos : Math.min(qPos, hPos));
       const sub = chunk.slice(tailPos);
       const mn = GLUED_NEXT_HTTP_RE.exec(sub);
       if (!mn) {
-        out.push(trimGluedUrlTail(chunk));
+        rawChunks.push(chunk);
         break;
       }
       const splitAt = tailPos + mn.index + mn[0].length;
-      out.push(trimGluedUrlTail(chunk.slice(0, splitAt)));
+      rawChunks.push(chunk.slice(0, splitAt));
       const rm = EMBEDDED_HTTP_SINGLE_RE.exec(chunk.slice(splitAt));
       if (!rm) break;
       chunk = rm[0];
     }
   }
-  return out.filter(Boolean);
+  const out = [];
+  for (const item of rawChunks) {
+    for (const piece of splitGluedHttpUrls(item)) {
+      const trimmed = trimGluedUrlTail(piece);
+      if (trimmed) out.push(trimmed);
+    }
+  }
+  return out;
 }
 
 function parseValidPart(rawP) {
@@ -315,6 +456,8 @@ function isRedirectorEndpoint(host, pathname) {
 function unwrapRedirectUrl(rawUrl) {
   if (typeof rawUrl !== "string" || !rawUrl || rawUrl.length > 2048 || !/^https?:\/\//i.test(rawUrl)) return null;
   if (/[\s\x00-\x1f\x7f\\]/.test(rawUrl)) return null;
+  const outerRaw = parseRawHttpParts(rawUrl);
+  if (!outerRaw || /[:@\\]/.test(outerRaw.authority)) return null;
   let u;
   try { u = new URL(rawUrl); } catch { return null; }
   if (u.username || u.password || u.port || u.host.includes(":")) return null;
@@ -336,6 +479,8 @@ function unwrapRedirectUrl(rawUrl) {
   if (inner.startsWith("//")) inner = `https:${inner}`;
   inner = trimGluedUrlTail(inner);
   if (!inner || inner.length > 2048 || !/^https?:\/\//i.test(inner) || /[\s\x00-\x1f\x7f\\]/.test(inner)) return null;
+  const innerRaw = parseRawHttpParts(inner);
+  if (!innerRaw || /[:@\\]/.test(innerRaw.authority)) return null;
   let iu;
   try { iu = new URL(inner); } catch { return null; }
   const ihost = iu.hostname.toLowerCase();
@@ -344,27 +489,46 @@ function unwrapRedirectUrl(rawUrl) {
   return detectPlatformDirect(inner) !== "unknown" ? inner : null;
 }
 
-function isXimalayaSound(u, depth = 0) {
+function parseXimalayaUrl(u, rawParts = null, depth = 0) {
   const host = u.hostname.toLowerCase();
-  const path = u.pathname || "";
+  const path = rawParts ? rawParts.rawPath : (u.pathname || "");
   if (!XIMALAYA_HOSTS.has(host) || ((host === "ximalaya.com" || host === "www.ximalaya.com") && /^\/album\/\d+\.xml$/i.test(path))) {
-    return false;
+    return ["not_ximalaya", ""];
   }
-  if (/^\/(?:selfshare\/|[1-9][0-9]{0,19}\/)?sound\/[1-9][0-9]{0,19}\/?$/.test(path)) return true;
-  const mc = /^\/([a-z][a-z0-9_-]{1,31})\/[1-9][0-9]{0,19}\/[1-9][0-9]{0,19}\/?$/.exec(path);
-  if (mc && !XIMALAYA_RESERVED_SLUGS.has(mc[1])) return true;
+  const ms = /^\/(?:selfshare\/|gatekeeper\/podcast-share\/|[1-9][0-9]{0,19}\/)?sound\/([1-9][0-9]{0,19})\/?$/.exec(path);
+  if (ms) return ["sound", ms[1]];
+  const mc = /^\/([a-z][a-z0-9_-]{1,31})\/[1-9][0-9]{0,19}\/([1-9][0-9]{0,19})\/?$/.exec(path);
+  if (mc && !XIMALAYA_RESERVED_SLUGS.has(mc[1])) return ["sound", mc[2]];
   if (depth === 0 && /^\/jt\/[A-Za-z0-9_-]{1,32}\/?$/.test(path)) {
     const jtVals = u.searchParams.getAll("jt").map((v) => v.trim()).filter(Boolean);
     if (jtVals.length === 1 && jtVals[0].length <= 2048 && !/[\s\x00-\x1f\x7f\\]/.test(jtVals[0])) {
-      try {
-        const inner = new URL(jtVals[0]);
-        if ((inner.protocol === "http:" || inner.protocol === "https:") && !inner.username && !inner.password && !inner.port) {
-          return isXimalayaSound(inner, 1);
+      const innerRaw = parseRawHttpParts(jtVals[0]);
+      if (innerRaw && !/[:@\\]/.test(innerRaw.authority)) {
+        try {
+          const inner = new URL(jtVals[0]);
+          if (
+            (inner.protocol === "http:" || inner.protocol === "https:") &&
+            XIMALAYA_HOSTS.has(inner.hostname.toLowerCase()) &&
+            !inner.username &&
+            !inner.password
+          ) {
+            return parseXimalayaUrl(inner, innerRaw, 1);
+          }
+        } catch {
+          return ["redirector", ""];
         }
-      } catch { return false; }
+      }
     }
+    return ["redirector", ""];
   }
-  return false;
+  if (/^\/(?:selfshare\/|gatekeeper\/podcast-share\/|[1-9][0-9]{0,19}\/)?album\/[1-9][0-9]{0,19}\/?$/.test(path)) {
+    return ["album", ""];
+  }
+  return ["not_video", ""];
+}
+
+function isXimalayaSound(u, rawParts = null) {
+  return parseXimalayaUrl(u, rawParts, 0)[0] === "sound";
 }
 
 function isCctvVideo(u) {
@@ -404,7 +568,11 @@ function isExcludedPodcastrssHost(host) {
 
 function isPodcastrssUrl(u, rawUrl) {
   if ((u.protocol !== "http:" && u.protocol !== "https:") || u.username || u.password || u.port || u.host.includes(":")) return false;
-  if (typeof rawUrl === "string" && rawUrl.includes("\\")) return false;
+  if (typeof rawUrl === "string") {
+    if (rawUrl.includes("\\")) return false;
+    const rawParts = parseRawHttpParts(rawUrl);
+    if (!rawParts || /[:@\\]/.test(rawParts.authority)) return false;
+  }
   const host = u.hostname.toLowerCase();
   if (isExcludedPodcastrssHost(host)) return false;
   const path = u.pathname || "";
@@ -433,26 +601,32 @@ function isPodcastrssUrl(u, rawUrl) {
 
 function detectPlatformDirect(rawUrl) {
   if (typeof rawUrl !== "string" || !rawUrl || /[\s\x00-\x1f\x7f\\]/.test(rawUrl)) return "unknown";
+  const rawParts = parseRawHttpParts(rawUrl);
   let u;
   try { u = new URL(rawUrl); } catch { return "unknown"; }
   if ((u.protocol !== "http:" && u.protocol !== "https:") || u.username || u.password) return "unknown";
   const host = u.hostname.toLowerCase();
   const path = u.pathname || "";
+  const rawPath = rawParts ? rawParts.rawPath : path;
   if (!host || isRedirectorEndpoint(host, path)) return "unknown";
+  if (FILMOT_HOSTS.has(host)) {
+    if (!rawParts || /[:@\\]/.test(rawParts.authority)) return "unknown";
+    return filmotYoutubeId(rawPath) ? "youtube" : "unknown";
+  }
   const bare = host.startsWith("www.") || host.startsWith("m.") ? host.slice(host.indexOf(".") + 1) : host;
 
   if (["youtube.com", "youtu.be", "youtube-nocookie.com"].includes(bare) || host === "music.youtube.com") return "youtube";
   if (["bilibili.com", "b23.tv", "bilibili.tv", "biliintl.com", "bili.im", "bili2233.cn"].includes(bare)) return "bilibili";
   if (bare === "tiktok.com" || ["vm.tiktok.com", "vt.tiktok.com"].includes(host)) return "tiktok";
   if (bare === "vimeo.com" || host === "player.vimeo.com") return "vimeo";
-  if (["douyin.com", "iesdouyin.com"].includes(bare) || host === "v.douyin.com") return "douyin";
+  if (["douyin.com", "iesdouyin.com"].includes(bare) || ["v.douyin.com", "jingxuan.douyin.com"].includes(host)) return "douyin";
   if (["xiaohongshu.com", "rednote.com", "xhslink.com", "xhslink.cn"].includes(bare)) return "xiaohongshu";
   if (["facebook.com", "fb.watch", "fb.com"].includes(bare) || ["web.facebook.com", "mbasic.facebook.com"].includes(host)) return "facebook";
   if (["x.com", "twitter.com", "t.co"].includes(bare) || ["mobile.twitter.com", "mobile.x.com"].includes(host)) return "x";
-  if (XIAOYUZHOU_HOSTS.has(host)) return /^\/episode\/[0-9a-fA-F]{24}\/?$/.test(path) ? "xiaoyuzhou" : "unknown";
-  if (XIMALAYA_SHORT_HOSTS.has(host)) return path.replace(/^\/+|\/+$/g, "") ? "ximalaya" : "unknown";
-  if (XIMALAYA_HOSTS.has(host) && !((host === "ximalaya.com" || host === "www.ximalaya.com") && /^\/album\/\d+\.xml$/i.test(path))) {
-    return isXimalayaSound(u) ? "ximalaya" : "unknown";
+  if (XIAOYUZHOU_HOSTS.has(host)) return /^\/episode\/[0-9a-fA-F]{24}\/?$/.test(rawPath) ? "xiaoyuzhou" : "unknown";
+  if (XIMALAYA_SHORT_HOSTS.has(host)) return rawPath.replace(/^\/+|\/+$/g, "") ? "ximalaya" : "unknown";
+  if (XIMALAYA_HOSTS.has(host) && !((host === "ximalaya.com" || host === "www.ximalaya.com") && /^\/album\/\d+\.xml$/i.test(rawPath))) {
+    return isXimalayaSound(u, rawParts) ? "ximalaya" : "unknown";
   }
   if (APPLEPODCASTS_HOSTS.has(host)) {
     if (!/^(?:\/[A-Za-z]{2})?\/podcast\/(?:[^/?#]+\/)?id[1-9][0-9]{4,14}\/?$/.test(path)) return "unknown";
@@ -473,6 +647,64 @@ export function detectPlatform(rawUrl) {
   return unwrapped !== null ? detectPlatformDirect(unwrapped) : detectPlatformDirect(rawUrl);
 }
 
+function canonicalizeVideoUrl(rawUrl) {
+  const rawParts = parseRawHttpParts(rawUrl);
+  if (!rawParts || /[:@\\]/.test(rawParts.authority)) return rawUrl;
+  let u;
+  try { u = new URL(rawUrl); } catch { return rawUrl; }
+  const dyVid = douyinShareVideoId(rawParts);
+  if (dyVid) return `https://www.douyin.com/video/${dyVid}`;
+  const host = u.hostname.toLowerCase();
+  const rawPath = rawParts.rawPath;
+  if (FILMOT_HOSTS.has(host)) {
+    const fVid = filmotYoutubeId(rawPath);
+    if (fVid) return `https://www.youtube.com/watch?v=${fVid}`;
+  }
+  if (BARE_YT_ROOT_HOSTS.has(host)) {
+    const bm = BARE_YT_ROOT_ID_RE.exec(rawPath);
+    if (bm && isBareYoutubeRootId(bm[1]) && !u.searchParams.has("v")) {
+      return `https://www.youtube.com/watch?v=${bm[1]}`;
+    }
+  }
+  if (XIMALAYA_HOSTS.has(host) && !((host === "ximalaya.com" || host === "www.ximalaya.com") && /^\/album\/\d+\.xml$/i.test(rawPath))) {
+    const [xmKind, xmId] = parseXimalayaUrl(u, rawParts, 0);
+    if (xmKind === "sound" && xmId) return `https://www.ximalaya.com/sound/${xmId}`;
+  }
+  return rawUrl;
+}
+
+function repairClippedHttpTokens(text) {
+  if (!text) return text;
+  return text.replace(CLIPPED_HTTP_INLINE_RE, (full, prefix, body) => {
+    const scheme = prefix.toLowerCase() === "ttp://" ? "http://" : "https://";
+    const cand = `${scheme}${body}`;
+    const pieces = splitGluedHttpUrls(trimGluedUrlTail(cand));
+    const first = trimGluedUrlTail(pieces[0] || "");
+    if (first && first.length <= 2048 && detectPlatform(first) !== "unknown") {
+      return cand;
+    }
+    return full;
+  });
+}
+
+function repairPasteDamage(text) {
+  let repaired = repairClippedHttpTokens(text);
+  repaired = repaired.replace(GLUED_TITLE_RE, "$& ");
+  repaired = repaired.replace(REPAIR_SCHEME_RE, (_full, g1, g2) => {
+    const tok = String(g1 || g2 || "").toLowerCase();
+    return HTTP_ONLY_TYPO_SCHEMES.has(tok) ? "http://" : "https://";
+  });
+  repaired = repaired.replace(REPAIR_LEADING_SLASH_RE, "https://");
+  repaired = repaired.replace(REPAIR_GLUED_HTTP_WWW_RE, (_full, sch) => `${sch.toLowerCase()}://`);
+  repaired = repaired.replace(SPACED_EXPLICIT_HOST_RE, (full, schemePart, hostPart) => {
+    const collapsed = hostPart.replace(/[ \t]+/g, "");
+    return EXACT_REPAIRABLE_HOST_RE.test(collapsed) ? `${schemePart}${collapsed}` : full;
+  });
+  repaired = repaired.replace(REPAIR_WWW_PREFIX_RE, (_full, sch) => `${sch || ""}www.`);
+  repaired = repaired.replace(REPAIR_SUBDOMAIN_SEP_RE, "$1.");
+  return repairClippedHttpTokens(repaired);
+}
+
 export function extractVideoUrl(rawInput) {
   const text = String(rawInput || "").trim();
   if (!text) throw new Error("Video URL or share text cannot be empty.");
@@ -490,26 +722,31 @@ export function extractVideoUrl(rawInput) {
     if (dm) return resolveBiliDeepLink(dm[1], dm[2] || "");
   }
 
-  const matches = scanHttpUrls(text);
+  const repairedText = repairPasteDamage(text);
+
+  const matches = scanHttpUrls(repairedText);
   for (const candidate of matches) {
     const unwrapped = unwrapRedirectUrl(candidate);
-    if (unwrapped !== null) return unwrapped;
-    if (detectPlatformDirect(candidate) !== "unknown") return candidate;
+    if (unwrapped !== null) return canonicalizeVideoUrl(unwrapped);
+    if (detectPlatformDirect(candidate) !== "unknown") return canonicalizeVideoUrl(candidate);
   }
 
-  for (const bm of text.matchAll(BARE_HOST_URL_RE)) {
-    const candidate = `https://${trimGluedUrlTail(bm[1])}`;
-    const unwrapped = unwrapRedirectUrl(candidate);
-    if (unwrapped !== null) return unwrapped;
-    if (detectPlatformDirect(candidate) !== "unknown") return candidate;
+  for (const bm of repairedText.matchAll(BARE_HOST_URL_RE)) {
+    for (const piece of splitGluedHttpUrls(`https://${bm[1]}`)) {
+      const candidate = trimGluedUrlTail(piece);
+      if (!candidate) continue;
+      const unwrapped = unwrapRedirectUrl(candidate);
+      if (unwrapped !== null) return canonicalizeVideoUrl(unwrapped);
+      if (detectPlatformDirect(candidate) !== "unknown") return canonicalizeVideoUrl(candidate);
+    }
   }
 
-  const bv = text.match(BV_RE);
+  const bv = repairedText.match(BV_RE);
   if (bv) {
     const part = parseValidPart(bv[2]);
     return `https://www.bilibili.com/video/${bv[1]}${part && part > 1 ? `?p=${part}` : ""}`;
   }
-  const av = text.match(AV_RE);
+  const av = repairedText.match(AV_RE);
   if (av) {
     const part = parseValidPart(av[2]);
     return `https://www.bilibili.com/video/av${av[1]}${part && part > 1 ? `?p=${part}` : ""}`;
@@ -521,6 +758,10 @@ export function extractVideoUrl(rawInput) {
     "TikTok, Vimeo, Facebook, Douyin, Xiaohongshu, X (Twitter), Xiaoyuzhou, Ximalaya, " +
     "Apple Podcasts, Podcast RSS, Toutiao/Xigua, or CCTV."
   );
+}
+
+export function normalizeVideoUrl(rawInput) {
+  return extractVideoUrl(rawInput);
 }
 
 export function formatTimestamp(seconds) {

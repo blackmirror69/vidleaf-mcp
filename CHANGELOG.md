@@ -4,6 +4,22 @@ All notable changes to `vidleaf-mcp` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-12-20
+
+### Added
+- **Official Douyin, Ximalaya & Filmot Share Alias Normalization (`src/vidleaf_mcp/urls.py` & `js/core.mjs`)**:
+  - Canonicalizes official Douyin Jingxuan mobile video shares (`jingxuan.douyin.com/m/video/<10-25 digits>`) and Douyin Xigua shares (`iesdouyin.com/xg/video/<10-25 digits>`, `www.iesdouyin.com/xg/video/...`) directly to `https://www.douyin.com/video/<id>`, including schemeless `jingxuan.douyin.com` bare-host extraction.
+  - Resolves Ximalaya Gatekeeper podcast share track links (`ximalaya.com/gatekeeper/podcast-share/sound/<id>` across `www.`, `m.`, `mobile.`, bare, and `jt=` internal wrappers) to canonical `https://www.ximalaya.com/sound/<id>`, while rejecting `/gatekeeper/podcast-share/album/<id>` directory links as non-track paths.
+  - Unwraps Filmot video and side-by-side wrapper links (`filmot.com/video/<11-char YT ID>`, `filmot.com/sidebyside/<11-char YT ID>`) and bare YouTube root ID links (`youtube.com/<11-char ID>` containing at least one `[A-Z0-9_-]` and no `?v=`) to canonical `https://www.youtube.com/watch?v=<id>`, while excluding `filmot.com` from `podcastrss` fallback domains.
+  - Exported `normalize_video_url` (Python) and `normalizeVideoUrl` (Node.js) alongside `extract_video_url` / `extractVideoUrl` with 100% dual-runtime parity.
+- **Damaged Scheme, Hostname Whitespace & Glued Double-Paste Repair**:
+  - Repairs clipped leading schemes (`ttps://`, `tps://`, `://` -> `https://`; `ttp://` -> `http://`) when the repaired target is a valid supported video, podcast, or RSS URL.
+  - Repairs accidental horizontal spaces inside explicit or bare known video/podcast hostnames (e.g. `w w w.youtube.com/...`, `https://www. bilibili.com/...`, `m. youtube.com/...`, `v. douyin.com/...`, `podcasts. apple.com/...`, `music. youtube.com/...`).
+  - Splits glued double-pasted URLs without whitespace (`url1https://url2`) so the first valid URL extracts and normalizes cleanly.
+- **GitHub Actions Node 24 Runtime & 6-Locale Documentation Sync**:
+  - Upgraded GitHub Actions workflows (`ci.yml`, `publish.yml`, `publish-mcp-registry.yml`) to Node 24 action major releases (`actions/checkout@v7`, `actions/setup-node@v7`, `actions/setup-python@v7`, `actions/upload-artifact@v7`, `actions/download-artifact@v8`) while preserving OIDC PyPI, npm SLSA Provenance, and MCP Registry CDN indexing checks.
+  - Synced 29 newly launched 6-locale Podcast Transcript Hub, Ximalaya Transcript, CCTV Video Transcript, Search Bilibili Transcript guide, and Traditional Chinese course/comparison links alongside companion `vidleaf-open` `v1.6.0`.
+
 ## [1.3.0] - 2026-12-13
 
 ### Added

@@ -1,4 +1,4 @@
-"""Unit and MCP stdio protocol tests for vidleaf-mcp v1.3.0 (zero real network calls)."""
+"""Unit and MCP stdio protocol tests for vidleaf-mcp v1.4.0 (zero real network calls)."""
 
 from __future__ import annotations
 
@@ -16,7 +16,13 @@ from vidleaf_mcp import __version__
 from vidleaf_mcp.client import VidleafClient, VidleafError
 from vidleaf_mcp.server import PROMPTS, RESOURCES, McpStdioServer
 from vidleaf_mcp.tools import TOOLS
-from vidleaf_mcp.urls import SUPPORTED_PLATFORMS, build_open_url, detect_platform, extract_video_url
+from vidleaf_mcp.urls import (
+    SUPPORTED_PLATFORMS,
+    build_open_url,
+    detect_platform,
+    extract_video_url,
+    normalize_video_url,
+)
 
 
 class FakeClient(VidleafClient):
@@ -202,15 +208,140 @@ class VidleafMcpTests(unittest.TestCase):
         fb_swap = build_open_url("https://www.facebook.com/watch?v=10156049485672318")
         self.assertEqual(fb_swap["domain_swap_url"], "https://vidleaf.app/watch?v=10156049485672318")
 
+    def test_v140_share_aliases_filmot_bare_yt_and_paste_repairs(self) -> None:
+        # 1. Official Douyin Jingxuan & Xigua share aliases (#1199, #1225)
+        for raw in (
+            "https://jingxuan.douyin.com/m/video/7382910485738291048",
+            "https://jingxuan.douyin.com/m/video/7382910485738291048/",
+            "jingxuan.douyin.com/m/video/7382910485738291048",
+            "复制打开抖音 jingxuan.douyin.com/m/video/7382910485738291048/ 看看",
+            "https://iesdouyin.com/xg/video/7382910485738291048",
+            "https://www.iesdouyin.com/xg/video/7382910485738291048/",
+            "www.iesdouyin.com/xg/video/7382910485738291048",
+        ):
+            self.assertEqual(extract_video_url(raw), "https://www.douyin.com/video/7382910485738291048", raw)
+            self.assertEqual(normalize_video_url(raw), "https://www.douyin.com/video/7382910485738291048", raw)
+        self.assertEqual(detect_platform("https://jingxuan.douyin.com/m/video/7382910485738291048"), "douyin")
+        self.assertEqual(detect_platform("https://jingxuan.douyin.com/search/ai"), "douyin")
+        self.assertEqual(detect_platform("https://iesdouyin.com/xg/video/7382910485738291048"), "douyin")
+        self.assertEqual(
+            extract_video_url("https://iesdouyin.com/xg/video/0123456789"),
+            "https://iesdouyin.com/xg/video/0123456789",
+        )
+
+        # 2. Ximalaya Gatekeeper podcast share links (#1216)
+        xm_expected = "https://www.ximalaya.com/sound/956291436"
+        xm_gatekeeper = "https://m.ximalaya.com/gatekeeper/podcast-share/sound/956291436?uid=123&srcId=42"
+        xm_jt = f"https://www.ximalaya.com/jt/new_share?rowkey=example&jt={quote(xm_gatekeeper, safe='')}"
+        for raw in (
+            xm_gatekeeper,
+            "https://www.ximalaya.com/gatekeeper/podcast-share/sound/956291436/",
+            "https://mobile.ximalaya.com/gatekeeper/podcast-share/sound/956291436",
+            "https://ximalaya.com/gatekeeper/podcast-share/sound/956291436/",
+            "收听播客 m.ximalaya.com/gatekeeper/podcast-share/sound/956291436 精彩节目",
+            xm_jt,
+        ):
+            self.assertEqual(extract_video_url(raw), xm_expected, raw)
+            self.assertEqual(normalize_video_url(raw), xm_expected, raw)
+            self.assertEqual(detect_platform(extract_video_url(raw)), "ximalaya", raw)
+        self.assertEqual(detect_platform(xm_gatekeeper), "ximalaya")
+        self.assertEqual(detect_platform(xm_jt), "ximalaya")
+        for non_track in (
+            "https://m.ximalaya.com/gatekeeper/podcast-share/album/116203711?srcId=956291436",
+            "https://m.ximalaya.com/selfshare/album/116203711",
+            f"https://www.ximalaya.com/jt/new_share?jt={quote('https://m.ximalaya.com/gatekeeper/podcast-share/album/116203711', safe='')}",
+            f"https://www.ximalaya.com/jt/new_share?jt={quote('https://m.ximalaya.com:invalid/gatekeeper/podcast-share/sound/956291436', safe='')}",
+            f"https://www.ximalaya.com/jt/new_share?jt={quote('https://user:pass@m.ximalaya.com/gatekeeper/podcast-share/sound/956291436', safe='')}",
+            "https://m.ximalaya.com/gatekeeper/podcast-share/sound/00",
+        ):
+            self.assertEqual(detect_platform(non_track), "unknown", non_track)
+
+        # 3. Filmot video wrapper & bare YouTube root IDs (#1185)
+        for raw in (
+            "https://filmot.com/video/dQw4w9WgXcQ",
+            "https://www.filmot.com/sidebyside/dQw4w9WgXcQ/en",
+            "filmot.com/video/dQw4w9WgXcQ/0",
+            "w w w.filmot.com/sidebyside/dQw4w9WgXcQ",
+            "https://youtube.com/dQw4w9WgXcQ",
+            "https://www.youtube.com/dQw4w9WgXcQ/",
+            "https://m.youtube.com/dQw4w9WgXcQ",
+            "youtube.com/dQw4w9WgXcQ",
+        ):
+            self.assertEqual(extract_video_url(raw), "https://www.youtube.com/watch?v=dQw4w9WgXcQ", raw)
+            self.assertEqual(normalize_video_url(raw), "https://www.youtube.com/watch?v=dQw4w9WgXcQ", raw)
+        self.assertEqual(detect_platform("https://filmot.com/video/dQw4w9WgXcQ"), "youtube")
+        self.assertEqual(detect_platform("https://www.filmot.com/sidebyside/dQw4w9WgXcQ/en"), "youtube")
+        for bad_filmot in (
+            "https://filmot.com/video/dQw4w9WgXcQ/../evil",
+            "https://filmot.com/video/aaaaaaaaaaa/../dQw4w9WgXcQ",
+            "https://filmot.com/video/BV1GJ411x7h",
+            "https://filmot.com/search?q=test",
+            "https://filmot.com/feed.xml",
+        ):
+            self.assertEqual(detect_platform(bad_filmot), "unknown", bad_filmot)
+        for non_bare_yt in (
+            "https://www.youtube.com/attribution",
+            "https://www.youtube.com/feed",
+            "https://www.youtube.com/account",
+            "https://www.youtube.com/podcasts",
+            "https://www.youtube.com/BV1GJ411x7h",
+            "https://www.youtube.com/dQw4w9WgXcQ?v=UF8uR6Z6KLc",
+        ):
+            self.assertEqual(extract_video_url(non_bare_yt), non_bare_yt, non_bare_yt)
+
+        # 4. Clipped schemes, accidental host spaces & glued double-paste URLs (#1183, #1190)
+        self.assertEqual(extract_video_url("ttps://youtu.be/dQw4w9WgXcQ"), "https://youtu.be/dQw4w9WgXcQ")
+        self.assertEqual(extract_video_url("tps://www.bilibili.com/video/BV1GJ411x7h7"), "https://www.bilibili.com/video/BV1GJ411x7h7")
+        self.assertEqual(extract_video_url("://www.youtube.com/watch?v=dQw4w9WgXcQ"), "https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+        self.assertEqual(extract_video_url("ttp://www.bilibili.com/video/BV1GJ411x7h7"), "http://www.bilibili.com/video/BV1GJ411x7h7")
+        self.assertEqual(extract_video_url("ttps://example.org/podcast/feed.xml"), "https://example.org/podcast/feed.xml")
+        with self.assertRaises(ValueError):
+            extract_video_url("ttps://example.com/not-a-video")
+
+        spaced_cases = (
+            ("w w w.youtube.com/watch?v=dQw4w9WgXcQ", "https://www.youtube.com/watch?v=dQw4w9WgXcQ"),
+            ("https://www. bilibili.com/video/BV1GJ411x7h7", "https://www.bilibili.com/video/BV1GJ411x7h7"),
+            ("m. youtube.com/watch?v=dQw4w9WgXcQ", "https://m.youtube.com/watch?v=dQw4w9WgXcQ"),
+            ("v. douyin.com/iYAbCdEf/", "https://v.douyin.com/iYAbCdEf/"),
+            ("podcasts. apple.com/us/podcast/huberman-lab/id1545953110?i=1000654321000", "https://podcasts.apple.com/us/podcast/huberman-lab/id1545953110?i=1000654321000"),
+            ("music. youtube.com/watch?v=dQw4w9WgXcQ", "https://music.youtube.com/watch?v=dQw4w9WgXcQ"),
+            ("jingxuan. douyin.com/m/video/7382910485738291048", "https://www.douyin.com/video/7382910485738291048"),
+        )
+        for raw, expected in spaced_cases:
+            self.assertEqual(extract_video_url(raw), expected, raw)
+            self.assertEqual(normalize_video_url(raw), expected, raw)
+
+        glued_cases = (
+            (
+                "https://www.bilibili.com/video/BV1GJ411x7h7https://www.bilibili.com/video/BV1GJ411x7h7",
+                "https://www.bilibili.com/video/BV1GJ411x7h7",
+            ),
+            (
+                "https://youtu.be/dQw4w9WgXcQhttps://youtu.be/jNQXAC9IVRw",
+                "https://youtu.be/dQw4w9WgXcQ",
+            ),
+            (
+                "https://www.douyin.com/video/7382910485738291048https://www.douyin.com/video/7382910485738291049",
+                "https://www.douyin.com/video/7382910485738291048",
+            ),
+            (
+                "https://jingxuan.douyin.com/m/video/7382910485738291048https://youtu.be/dQw4w9WgXcQ",
+                "https://www.douyin.com/video/7382910485738291048",
+            ),
+        )
+        for raw, expected in glued_cases:
+            self.assertEqual(extract_video_url(raw), expected, raw)
+            self.assertEqual(normalize_video_url(raw), expected, raw)
+
     def test_tdqs_schema_and_version_parity(self) -> None:
-        self.assertEqual(__version__, "1.3.0")
+        self.assertEqual(__version__, "1.4.0")
         manifest = json.loads((ROOT / "js" / "tools.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["tools"], TOOLS)
         self.assertEqual(manifest["prompts"], PROMPTS)
         self.assertEqual(manifest["resources"], RESOURCES)
         for pkg_file in ("package.json", "manifest.json", "server.json"):
             data = json.loads((ROOT / pkg_file).read_text(encoding="utf-8"))
-            self.assertEqual(data["version"], "1.3.0", pkg_file)
+            self.assertEqual(data["version"], "1.4.0", pkg_file)
         srv_json = json.loads((ROOT / "server.json").read_text(encoding="utf-8"))
         self.assertEqual([p["registryType"] for p in srv_json["packages"]], ["pypi", "npm", "mcpb"])
         for tool in TOOLS:
@@ -242,7 +373,7 @@ class VidleafMcpTests(unittest.TestCase):
         responses = [json.loads(line) for line in stdout.getvalue().strip().splitlines()]
         self.assertEqual(len(responses), 5)
         self.assertEqual(responses[0]["result"]["protocolVersion"], "2025-06-18")
-        self.assertEqual(responses[0]["result"]["serverInfo"]["version"], "1.3.0")
+        self.assertEqual(responses[0]["result"]["serverInfo"]["version"], "1.4.0")
         self.assertEqual(len(responses[1]["result"]["tools"]), 3)
         read_res = responses[2]["result"]["structuredContent"]
         self.assertEqual(read_res["status"], "ok")

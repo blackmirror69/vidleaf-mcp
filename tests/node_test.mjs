@@ -1,11 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { McpStdioServer } from "../bin/vidleaf-mcp.mjs";
-import { SUPPORTED_PLATFORMS, VERSION, VidleafClient, buildOpenUrl, detectPlatform, extractVideoUrl } from "../js/core.mjs";
+import {
+  SUPPORTED_PLATFORMS,
+  VERSION,
+  VidleafClient,
+  buildOpenUrl,
+  detectPlatform,
+  extractVideoUrl,
+  normalizeVideoUrl,
+} from "../js/core.mjs";
 import { TOOLS } from "../js/tools.mjs";
 
 test("Existing 8 platforms, Douyin CJK modal_id, and bilibili/biliintl deep links", () => {
-  assert.equal(VERSION, "1.3.0");
+  assert.equal(VERSION, "1.4.0");
   assert.equal(SUPPORTED_PLATFORMS.length, 14);
   assert.equal(extractVideoUrl("BV1GJ411x7h7"), "https://www.bilibili.com/video/BV1GJ411x7h7");
   const dy = extractVideoUrl("7.43 复制打开抖音 https://v.douyin.com/iYAbCdEf/ 看看");
@@ -116,6 +124,112 @@ test("6 new podcast & video platforms, single-hop redirectors, and domain-swap s
   assert.equal(buildOpenUrl("https://www.facebook.com/watch?v=10156049485672318").domain_swap_url, "https://vidleaf.app/watch?v=10156049485672318");
 });
 
+test("v1.4.0 Douyin Jingxuan/Xigua shares, Ximalaya Gatekeeper, Filmot/bare YouTube IDs, and paste repairs", () => {
+  for (const raw of [
+    "https://jingxuan.douyin.com/m/video/7382910485738291048",
+    "https://jingxuan.douyin.com/m/video/7382910485738291048/",
+    "jingxuan.douyin.com/m/video/7382910485738291048",
+    "复制打开抖音 jingxuan.douyin.com/m/video/7382910485738291048/ 看看",
+    "https://iesdouyin.com/xg/video/7382910485738291048",
+    "https://www.iesdouyin.com/xg/video/7382910485738291048/",
+    "www.iesdouyin.com/xg/video/7382910485738291048",
+  ]) {
+    assert.equal(extractVideoUrl(raw), "https://www.douyin.com/video/7382910485738291048", raw);
+    assert.equal(normalizeVideoUrl(raw), "https://www.douyin.com/video/7382910485738291048", raw);
+  }
+  assert.equal(detectPlatform("https://jingxuan.douyin.com/m/video/7382910485738291048"), "douyin");
+  assert.equal(detectPlatform("https://jingxuan.douyin.com/search/ai"), "douyin");
+  assert.equal(detectPlatform("https://iesdouyin.com/xg/video/7382910485738291048"), "douyin");
+  assert.equal(extractVideoUrl("https://iesdouyin.com/xg/video/0123456789"), "https://iesdouyin.com/xg/video/0123456789");
+
+  const xmExpected = "https://www.ximalaya.com/sound/956291436";
+  const xmGatekeeper = "https://m.ximalaya.com/gatekeeper/podcast-share/sound/956291436?uid=123&srcId=42";
+  const xmJt = `https://www.ximalaya.com/jt/new_share?rowkey=example&jt=${encodeURIComponent(xmGatekeeper)}`;
+  for (const raw of [
+    xmGatekeeper,
+    "https://www.ximalaya.com/gatekeeper/podcast-share/sound/956291436/",
+    "https://mobile.ximalaya.com/gatekeeper/podcast-share/sound/956291436",
+    "https://ximalaya.com/gatekeeper/podcast-share/sound/956291436/",
+    "收听播客 m.ximalaya.com/gatekeeper/podcast-share/sound/956291436 精彩节目",
+    xmJt,
+  ]) {
+    assert.equal(extractVideoUrl(raw), xmExpected, raw);
+    assert.equal(normalizeVideoUrl(raw), xmExpected, raw);
+    assert.equal(detectPlatform(extractVideoUrl(raw)), "ximalaya", raw);
+  }
+  assert.equal(detectPlatform(xmGatekeeper), "ximalaya");
+  assert.equal(detectPlatform(xmJt), "ximalaya");
+  for (const nonTrack of [
+    "https://m.ximalaya.com/gatekeeper/podcast-share/album/116203711?srcId=956291436",
+    "https://m.ximalaya.com/selfshare/album/116203711",
+    `https://www.ximalaya.com/jt/new_share?jt=${encodeURIComponent("https://m.ximalaya.com/gatekeeper/podcast-share/album/116203711")}`,
+    `https://www.ximalaya.com/jt/new_share?jt=${encodeURIComponent("https://m.ximalaya.com:invalid/gatekeeper/podcast-share/sound/956291436")}`,
+    `https://www.ximalaya.com/jt/new_share?jt=${encodeURIComponent("https://user:pass@m.ximalaya.com/gatekeeper/podcast-share/sound/956291436")}`,
+    "https://m.ximalaya.com/gatekeeper/podcast-share/sound/00",
+  ]) {
+    assert.equal(detectPlatform(nonTrack), "unknown", nonTrack);
+  }
+
+  for (const raw of [
+    "https://filmot.com/video/dQw4w9WgXcQ",
+    "https://www.filmot.com/sidebyside/dQw4w9WgXcQ/en",
+    "filmot.com/video/dQw4w9WgXcQ/0",
+    "w w w.filmot.com/sidebyside/dQw4w9WgXcQ",
+    "https://youtube.com/dQw4w9WgXcQ",
+    "https://www.youtube.com/dQw4w9WgXcQ/",
+    "https://m.youtube.com/dQw4w9WgXcQ",
+    "youtube.com/dQw4w9WgXcQ",
+  ]) {
+    assert.equal(extractVideoUrl(raw), "https://www.youtube.com/watch?v=dQw4w9WgXcQ", raw);
+    assert.equal(normalizeVideoUrl(raw), "https://www.youtube.com/watch?v=dQw4w9WgXcQ", raw);
+  }
+  assert.equal(detectPlatform("https://filmot.com/video/dQw4w9WgXcQ"), "youtube");
+  assert.equal(detectPlatform("https://www.filmot.com/sidebyside/dQw4w9WgXcQ/en"), "youtube");
+  for (const badFilmot of [
+    "https://filmot.com/video/dQw4w9WgXcQ/../evil",
+    "https://filmot.com/video/aaaaaaaaaaa/../dQw4w9WgXcQ",
+    "https://filmot.com/video/BV1GJ411x7h",
+    "https://filmot.com/search?q=test",
+    "https://filmot.com/feed.xml",
+  ]) {
+    assert.equal(detectPlatform(badFilmot), "unknown", badFilmot);
+  }
+  for (const nonBareYt of [
+    "https://www.youtube.com/attribution",
+    "https://www.youtube.com/feed",
+    "https://www.youtube.com/account",
+    "https://www.youtube.com/podcasts",
+    "https://www.youtube.com/BV1GJ411x7h",
+    "https://www.youtube.com/dQw4w9WgXcQ?v=UF8uR6Z6KLc",
+  ]) {
+    assert.equal(extractVideoUrl(nonBareYt), nonBareYt, nonBareYt);
+  }
+
+  assert.equal(extractVideoUrl("ttps://youtu.be/dQw4w9WgXcQ"), "https://youtu.be/dQw4w9WgXcQ");
+  assert.equal(extractVideoUrl("tps://www.bilibili.com/video/BV1GJ411x7h7"), "https://www.bilibili.com/video/BV1GJ411x7h7");
+  assert.equal(extractVideoUrl("://www.youtube.com/watch?v=dQw4w9WgXcQ"), "https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+  assert.equal(extractVideoUrl("ttp://www.bilibili.com/video/BV1GJ411x7h7"), "http://www.bilibili.com/video/BV1GJ411x7h7");
+  assert.equal(extractVideoUrl("ttps://example.org/podcast/feed.xml"), "https://example.org/podcast/feed.xml");
+  assert.throws(() => extractVideoUrl("ttps://example.com/not-a-video"));
+
+  for (const [raw, expected] of [
+    ["w w w.youtube.com/watch?v=dQw4w9WgXcQ", "https://www.youtube.com/watch?v=dQw4w9WgXcQ"],
+    ["https://www. bilibili.com/video/BV1GJ411x7h7", "https://www.bilibili.com/video/BV1GJ411x7h7"],
+    ["m. youtube.com/watch?v=dQw4w9WgXcQ", "https://m.youtube.com/watch?v=dQw4w9WgXcQ"],
+    ["v. douyin.com/iYAbCdEf/", "https://v.douyin.com/iYAbCdEf/"],
+    ["podcasts. apple.com/us/podcast/huberman-lab/id1545953110?i=1000654321000", "https://podcasts.apple.com/us/podcast/huberman-lab/id1545953110?i=1000654321000"],
+    ["music. youtube.com/watch?v=dQw4w9WgXcQ", "https://music.youtube.com/watch?v=dQw4w9WgXcQ"],
+    ["jingxuan. douyin.com/m/video/7382910485738291048", "https://www.douyin.com/video/7382910485738291048"],
+    ["https://www.bilibili.com/video/BV1GJ411x7h7https://www.bilibili.com/video/BV1GJ411x7h7", "https://www.bilibili.com/video/BV1GJ411x7h7"],
+    ["https://youtu.be/dQw4w9WgXcQhttps://youtu.be/jNQXAC9IVRw", "https://youtu.be/dQw4w9WgXcQ"],
+    ["https://www.douyin.com/video/7382910485738291048https://www.douyin.com/video/7382910485738291049", "https://www.douyin.com/video/7382910485738291048"],
+    ["https://jingxuan.douyin.com/m/video/7382910485738291048https://youtu.be/dQw4w9WgXcQ", "https://www.douyin.com/video/7382910485738291048"],
+  ]) {
+    assert.equal(extractVideoUrl(raw), expected, raw);
+    assert.equal(normalizeVideoUrl(raw), expected, raw);
+  }
+});
+
 test("MCP stdio JSON-RPC server handles initialize, tools/list, read, search, capabilities, and no-caption fallback", async () => {
   const mockFetch = async (url) => {
     const u = new URL(url);
@@ -136,7 +250,7 @@ test("MCP stdio JSON-RPC server handles initialize, tools/list, read, search, ca
   const srv = new McpStdioServer(new VidleafClient({ fetchImpl: mockFetch }));
   const initResp = await srv.handleMessage({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } });
   assert.equal(initResp.result.protocolVersion, "2025-06-18");
-  assert.equal(initResp.result.serverInfo.version, "1.3.0");
+  assert.equal(initResp.result.serverInfo.version, "1.4.0");
 
   const listResp = await srv.handleMessage({ jsonrpc: "2.0", id: 2, method: "tools/list" });
   assert.equal(listResp.result.tools.length, TOOLS.length);
