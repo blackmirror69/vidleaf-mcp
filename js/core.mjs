@@ -2,8 +2,16 @@
 
 import { isIP } from "node:net";
 
-export const VERSION = "1.4.0";
+export const VERSION = "1.5.0";
 export const DEFAULT_BASE_URL = "https://vidleaf.app";
+export const SELF_HOSTS = new Set([
+  "vidleaf.app",
+  "www.vidleaf.app",
+  "m.vidleaf.app",
+  "getvidleaf.com",
+  "www.getvidleaf.com",
+  "m.getvidleaf.com",
+]);
 export const ALLOWED_LOCALES = ["zh", "zh-Hant", "en", "pt-BR", "ja", "es"];
 export const ALLOWED_GOALS = ["transcript", "summary"];
 export const SUPPORTED_PLATFORMS = [
@@ -40,12 +48,15 @@ const GLUED_HTTP_BOUNDARY = new Set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ
 
 const YT_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 const YT_BILI_PREFIX_RE = /^BV1[0-9A-Za-z]{8}$/;
+const SELF_READER_PATH_RE = /^(?:\/(?:(?:zh|en|es|ja|pt-br|zh-hant)\/?)?)?$/i;
+const REDNOTE_SHORT_PATH_RE = /^\/o\/([A-Za-z0-9]{1,64})\/?$/;
 const FILMOT_HOSTS = new Set(["filmot.com", "www.filmot.com"]);
 const FILMOT_VIDEO_PATH_RE = /^\/(?:video|sidebyside)\/([A-Za-z0-9_-]{11})(?:\/[^\\]*)?$/;
 const BARE_YT_ROOT_HOSTS = new Set(["youtube.com", "www.youtube.com", "m.youtube.com"]);
 const BARE_YT_ROOT_ID_RE = /^\/([A-Za-z0-9_-]{11})\/?$/;
 
 const REDIRECTOR_RULES = new Map([
+  ["security.feishu.cn", [new Set(["/link/safety", "/link/safety/"]), ["target"]]],
   ["link.wtturl.cn", [null, ["target", "url", "pfurl", "u"]]],
   ["link.zhihu.com", [null, ["target", "url", "pfurl", "u"]]],
   ["link.csdn.net", [null, ["target", "url"]]],
@@ -78,7 +89,7 @@ const APPLEPODCASTS_PATH_PREFIX_RE = new RegExp(
   "iu"
 );
 const DOUYIN_MODAL_URL_BODY =
-  `(?:(?:www|m)\\.)?douyin\\.com/(?!(?:[a-z]{2}(?:-[A-Za-z]{2,4})?/)?(?:share/)?(?:video|note)(?:/|[?#]|$))` +
+  `(?:(?:www|m)\\.)?(?:douyin\\.com|vidleaf\\.app|getvidleaf\\.com)/(?!(?:[a-z]{2}(?:-[A-Za-z]{2,4})?/)?(?:share/)?(?:video|note)(?:/|[?#]|$))` +
   `[^${QUERY_HARD_STOP_CHARS}?#]*` +
   `\\?(?:[^#${QUERY_HARD_STOP_CHARS}]*&)?modal_id=[0-9]{10,25}(?![0-9])` +
   `[^#${QUERY_HARD_STOP_CHARS}]*(?:#[^${QUERY_HARD_STOP_CHARS}]*)?`;
@@ -93,15 +104,16 @@ const EMBEDDED_HTTP_SINGLE_RE = new RegExp(
 );
 
 const REDIRECTOR_HOST_BODY =
-  `(?:link\\.(?:wtturl\\.cn|zhihu\\.com|csdn\\.net|juejin\\.cn|jianshu\\.com)|` +
+  `(?:security\\.feishu\\.cn|link\\.(?:wtturl\\.cn|zhihu\\.com|csdn\\.net|juejin\\.cn|jianshu\\.com)|` +
   `c\\.pc\\.qq\\.com|weixin110\\.qq\\.com|(?:www\\.|m\\.)?weibo\\.cn|(?:www\\.)?google\\.com|` +
   `lm?\\.facebook\\.com|out\\.reddit\\.com|t\\.umblr\\.com|ref\\.gamer\\.com\\.tw)`;
 const BARE_STANDARD_HOST_BODY =
-  `(?:(?:(?:www|m|music)\\.)?youtube\\.com|(?:www\\.)?youtube-nocookie\\.com|(?:www\\.)?filmot\\.com|youtu\\.be|` +
+  `(?:(?:(?:www|m)\\.)?(?:vidleaf\\.app|getvidleaf\\.com)|` +
+  `(?:(?:www|m|music)\\.)?youtube\\.com|(?:www\\.)?youtube-nocookie\\.com|(?:www\\.)?filmot\\.com|youtu\\.be|` +
   `(?:(?:www|m)\\.)?bilibili\\.com|(?:www\\.)?(?:bilibili\\.tv|biliintl\\.com)|b23\\.tv|bili\\.im|bili2233\\.cn|` +
   `(?:(?:www|m|vm|vt)\\.)?tiktok\\.com|(?:(?:www|m|player)\\.)?vimeo\\.com|` +
   `(?:(?:v|www|m|jingxuan)\\.)?douyin\\.com|(?:www\\.)?iesdouyin\\.com|` +
-  `(?:(?:www|m)\\.)?(?:xiaohongshu|rednote)\\.com|(?:www\\.)?xhslink\\.(?:com|cn)|` +
+  `(?:(?:www|m)\\.)?(?:xiaohongshu|rednote)\\.com|(?:www\\.)?xhslink\\.(?:com|cn)|(?:www\\.)?r\\.rednote\\.com|` +
   `(?:(?:www|m|web|mbasic)\\.)?facebook\\.com|(?:(?:www|m)\\.)?fb\\.com|fb\\.watch|` +
   `(?:(?:www|m|mobile)\\.)?(?:x|twitter)\\.com|t\\.co|` +
   `(?:(?:www|m)\\.)?xiaoyuzhoufm\\.com|(?:(?:www|m|mobile)\\.)?ximalaya\\.com|(?:www\\.)?xima\\.tv|` +
@@ -113,11 +125,11 @@ const BARE_STANDARD_HOST_BODY =
 
 const WWW_M_HOSTS =
   `(?:(?:bilibili|youtube|douyin|xiaohongshu|rednote|facebook|vimeo|tiktok|` +
-  `xiaoyuzhoufm|ximalaya|toutiao|ixigua|x|twitter)\\.com|vidleaf\\.app)`;
+  `xiaoyuzhoufm|ximalaya|toutiao|ixigua|x|twitter)\\.com|vidleaf\\.app|getvidleaf\\.com)`;
 const WWW_CAPABLE_HOSTS =
   `(?:(?:bilibili|youtube|filmot|douyin|xiaohongshu|rednote|facebook|vimeo|tiktok|` +
   `xiaoyuzhoufm|ximalaya|toutiao|ixigua|x|twitter)\\.com|` +
-  `vidleaf\\.app|youtube-nocookie\\.com|bilibili\\.tv|biliintl\\.com|iesdouyin\\.com|` +
+  `vidleaf\\.app|getvidleaf\\.com|r\\.rednote\\.com|youtube-nocookie\\.com|bilibili\\.tv|biliintl\\.com|iesdouyin\\.com|` +
   `xhslink\\.(?:com|cn)|xima\\.tv|anchor\\.fm|omnycontent\\.com|audioboom\\.com|pinecast\\.com|spreaker\\.com)`;
 const SPACED_WWW_TOKEN = `w(?:[ \\t]*w){0,3}`;
 const SPACED_THREE_W = `w(?:[ \\t]*w){2}`;
@@ -171,6 +183,7 @@ const REPAIR_SUBDOMAIN_SEP_RE = new RegExp(
   `(?:vm|vt)(?=[ \\t]*\\.[ \\t]*tiktok\\.com(?:[/?#]|$))|` +
   `(?:podcasts|itunes)(?=[ \\t]*\\.[ \\t]*apple\\.com(?:[/?#]|$))|` +
   `v(?=[ \\t]*\\.[ \\t]*(?:douyin|ixigua)\\.com(?:[/?#]|$))|` +
+  `r(?=[ \\t]*\\.[ \\t]*rednote\\.com(?:[/?#]|$))|` +
   `jingxuan(?=[ \\t]*\\.[ \\t]*douyin\\.com(?:[/?#]|$))|` +
   `music(?=[ \\t]*\\.[ \\t]*youtube\\.com(?:[/?#]|$))|` +
   `api(?=[ \\t]*\\.[ \\t]*substack\\.com(?:[/?#]|$))))[ \\t]*\\.(?:[ \\t]+|/)?`,
@@ -189,13 +202,33 @@ const BARE_HOST_URL_RE = new RegExp(
 );
 
 const BILI_DEEP_RE = new RegExp(
-  `bilibili://video/(BV[0-9A-Za-z]{10}|av[1-9][0-9]{0,19}|[1-9][0-9]{0,19})(?![0-9A-Za-z])(?:[/?#]([^${QUERY_HARD_STOP_CHARS}]*))?`,
+  `bilibili://video/(BV1[0-9A-Za-z]{9}|av[1-9][0-9]{0,19}|[1-9][0-9]{0,19})(?![0-9A-Za-z])(?:[/?#]([^${QUERY_HARD_STOP_CHARS}]*))?`,
   "iu"
 );
 const BILI_BANGUMI_DEEP_RE = /bilibili:\/\/bangumi\/season\/(ep[1-9][0-9]{0,19})(?![0-9A-Za-z])/i;
 const BILIINTL_DEEP_RE = /biliintl:\/\/video\/([1-9][0-9]{0,19})(?![0-9A-Za-z])/i;
-const BV_RE = /(?<![A-Za-z0-9])(BV[0-9A-Za-z]{10})(?:(?:\/p=|[?&]p=)([1-9][0-9]{0,3}))?(?![A-Za-z0-9])/;
+const BV_RE = /(?<![A-Za-z0-9])(BV1[0-9A-Za-z]{9})(?:(?:\/p=|[?&]p=)([1-9][0-9]{0,3}))?(?![A-Za-z0-9])/;
 const AV_RE = /(?<![A-Za-z0-9])av([1-9][0-9]{0,19})(?:(?:\/p=|[?&]p=)([1-9][0-9]{0,3}))?(?![0-9])/i;
+
+const TIKTOK_HOSTS = new Set(["tiktok.com", "www.tiktok.com", "m.tiktok.com"]);
+const TIKTOK_SHORT_HOSTS = new Set(["vm.tiktok.com", "vt.tiktok.com"]);
+const TIKTOK_PROMO_PATH_RE = /^\/(?:tiktoklite|download)\/?$/i;
+const TIKTOK_PHOTO_PATH_RE = /^\/(?:@(?:[A-Za-z0-9._-]{1,64})?\/)?photo\/[1-9][0-9]{0,24}\/?$/;
+const TIKTOK_LIVE_PATH_RE = /^\/(?:@[A-Za-z0-9._-]{1,64}\/live|share\/live\/[1-9][0-9]{0,24}|live)(?:\/|$)/;
+const TIKTOK_MUSIC_PATH_RE = /^\/music(?:\/|$)/;
+const TIKTOK_VIDEO_PATH_RE = /^(?:\/@(?:[A-Za-z0-9._-]{1,64})?\/video\/[1-9][0-9]{0,24}|\/(?:share\/)?video\/[1-9][0-9]{0,24}|\/(?:embed(?:\/v2)?|player\/v1)\/[1-9][0-9]{0,24}|\/v\/[1-9][0-9]{0,24}(?:\.html)?|\/t\/[A-Za-z0-9_-]{1,64})\/?$/;
+
+const X_HOSTS = new Set([
+  "x.com", "www.x.com", "m.x.com", "mobile.x.com",
+  "twitter.com", "www.twitter.com", "m.twitter.com", "mobile.twitter.com",
+]);
+const X_RESERVED_HANDLES = new Set([
+  "home", "explore", "search", "notifications", "messages", "settings",
+  "compose", "hashtag", "tos", "privacy", "intent", "share", "safety",
+  "login", "logout", "signup", "account", "admin", "api", "public-assets", "static",
+]);
+const X_STATUS_RE = /^\/(?:i(?:\/web)?\/status(?:es)?|statuses|([A-Za-z0-9_]{1,15})\/status(?:es)?)\/([1-9][0-9]{0,19})(?:(\/mediaViewer)|\/(video|photo)\/([^/]*))?\/?$/;
+const X_LIVE_OR_SPACE_RE = /^\/i\/(?:broadcasts|spaces|events)\/[A-Za-z0-9_-]{1,64}\/?$/;
 
 const XIAOYUZHOU_HOSTS = new Set(["xiaoyuzhoufm.com", "www.xiaoyuzhoufm.com", "m.xiaoyuzhoufm.com"]);
 const XIMALAYA_HOSTS = new Set(["ximalaya.com", "www.ximalaya.com", "m.ximalaya.com", "mobile.ximalaya.com"]);
@@ -209,11 +242,12 @@ const APPLEPODCASTS_HOSTS = new Set(["podcasts.apple.com", "itunes.apple.com"]);
 const TOUTIAO_HOSTS = new Set(["toutiao.com", "www.toutiao.com", "m.toutiao.com"]);
 const IXIGUA_HOSTS = new Set(["ixigua.com", "www.ixigua.com", "m.ixigua.com"]);
 const CCTV_HOST_RE = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*(?:cctv\.com|cntv\.cn)$/;
+const CCTV_VID_KEY_RE = /^(?:VIDE[A-Za-z0-9]{10,40}|guid_[0-9a-f]{32}|arti(?:cntv)?_[a-z0-9]{1,24}_\d{8}_ARTI[A-Za-z0-9]{10,40})$/;
 
 const PODCASTRSS_EXCLUDED_DOMAINS = [
-  "vidleaf.app", "youtube.com", "youtu.be", "youtube-nocookie.com",
+  "vidleaf.app", "getvidleaf.com", "youtube.com", "youtu.be", "youtube-nocookie.com",
   "bilibili.com", "bilibili.tv", "biliintl.com", "b23.tv", "bili.im", "bili2233.cn",
-  "douyin.com", "iesdouyin.com", "xiaohongshu.com", "rednote.com", "xhslink.com", "xhslink.cn",
+  "douyin.com", "iesdouyin.com", "xiaohongshu.com", "rednote.com", "r.rednote.com", "xhslink.com", "xhslink.cn",
   "facebook.com", "fb.watch", "fb.com", "vimeo.com", "tiktok.com", "x.com", "twitter.com", "t.co",
   "xiaoyuzhoufm.com", "xima.tv", "podcasts.apple.com", "itunes.apple.com",
   "toutiao.com", "ixigua.com", "cctv.com", "cntv.cn", "downsub.com", "savesubs.com", "filmot.com",
@@ -447,6 +481,67 @@ function resolveBiliDeepLink(rawId, tail) {
   return `https://www.bilibili.com/video/${vid}${out.length ? `?${out.join("&")}` : ""}`;
 }
 
+export function isTiktokAppPromoUrl(raw) {
+  if (typeof raw !== "string" || !raw || raw.length > 2048 || /[\s\x00-\x1f\x7f\\]/.test(raw)) return false;
+  const cand = raw.includes("://") ? raw : (raw.startsWith("//") ? `https:${raw}` : `https://${raw}`);
+  const rawParts = parseRawHttpParts(cand);
+  if (!rawParts || /[:@\\]/.test(rawParts.authority)) return false;
+  let u;
+  try { u = new URL(cand); } catch { return false; }
+  const host = u.hostname.toLowerCase();
+  if ((u.protocol !== "http:" && u.protocol !== "https:") || !TIKTOK_HOSTS.has(host) || u.username || u.password || u.port || u.host.includes(":")) {
+    return false;
+  }
+  return TIKTOK_PROMO_PATH_RE.test(rawParts.rawPath);
+}
+
+function parseXPath(path) {
+  const p = path || "";
+  if (X_LIVE_OR_SPACE_RE.test(p)) return ["live_or_space", "", "", 1, false];
+  const m = X_STATUS_RE.exec(p);
+  if (!m) return ["not_video", "", "", 1, false];
+  const handle = m[1] || "";
+  const twid = m[2];
+  const mediaViewer = Boolean(m[3]);
+  const mediaKind = m[4] || "";
+  const idxRaw = m[5] || "";
+  if (handle && (handle.toLowerCase() === "i" || X_RESERVED_HANDLES.has(handle.toLowerCase()))) {
+    return ["not_video", "", "", 1, false];
+  }
+  if (mediaKind === "photo") return ["photo", handle, twid, 1, false];
+  if (mediaKind === "video") {
+    if (!/^[1-4]$/.test(idxRaw)) return ["invalid_part", handle, twid, 1, false];
+    return ["video", handle, twid, Number(idxRaw), false];
+  }
+  return ["video", handle, twid, 1, mediaViewer];
+}
+
+function cctvVideoUrl(vid) {
+  if (typeof vid !== "string" || !CCTV_VID_KEY_RE.test(vid)) return "";
+  if (vid.startsWith("VIDE")) return `https://tv.cctv.com/v/v1/${vid}.html`;
+  if (vid.startsWith("guid_")) return `https://app.cctv.com/special/m/livevod/index.html?guid=${vid.slice(5)}`;
+  const m = /^(arti|articntv)_([a-z0-9]{1,24})_(\d{4})(\d{2})(\d{2})_(ARTI[A-Za-z0-9]{10,40})$/.exec(vid);
+  if (m) {
+    const dom = m[1] === "arti" ? "cctv.com" : "cntv.cn";
+    return `https://${m[2]}.${dom}/${m[3]}/${m[4]}/${m[5]}/${m[6]}.shtml`;
+  }
+  return "";
+}
+
+function parseStrictBiliQueryPart(queryStr) {
+  if (!queryStr) return [false, 1];
+  const params = new URLSearchParams(queryStr);
+  const vals = params.getAll("p").map((v) => v.trim());
+  if (!vals.length) return [false, 1];
+  const set = new Set();
+  for (const val of vals) {
+    const part = parseValidPart(val);
+    if (part === null) return null;
+    set.add(part);
+  }
+  return set.size === 1 ? [true, [...set][0]] : null;
+}
+
 function isRedirectorEndpoint(host, pathname) {
   const rule = REDIRECTOR_RULES.get(host);
   if (!rule) return false;
@@ -485,8 +580,8 @@ function unwrapRedirectUrl(rawUrl) {
   try { iu = new URL(inner); } catch { return null; }
   const ihost = iu.hostname.toLowerCase();
   if (!ihost || iu.username || iu.password || iu.port || iu.host.includes(":")) return null;
-  if (["vidleaf.app", "www.vidleaf.app", "m.vidleaf.app"].includes(ihost) || isRedirectorEndpoint(ihost, iu.pathname)) return null;
-  return detectPlatformDirect(inner) !== "unknown" ? inner : null;
+  if (SELF_HOSTS.has(ihost) || isRedirectorEndpoint(ihost, iu.pathname)) return null;
+  return detectPlatformDirect(inner, false) !== "unknown" ? inner : null;
 }
 
 function parseXimalayaUrl(u, rawParts = null, depth = 0) {
@@ -599,7 +694,122 @@ function isPodcastrssUrl(u, rawUrl) {
   return true;
 }
 
-function detectPlatformDirect(rawUrl) {
+function unwrapSelfUrl(rawUrl, allowOpen = true) {
+  if (typeof rawUrl !== "string" || !rawUrl || rawUrl.length > MAX_SHARE_INPUT || /[\s\x00-\x1f\x7f\\]/.test(rawUrl)) return null;
+  const rawParts = parseRawHttpParts(rawUrl);
+  if (!rawParts || /[:@\\]/.test(rawParts.authority)) return null;
+  let u;
+  try { u = new URL(rawUrl); } catch { return null; }
+  const host = u.hostname.toLowerCase();
+  const rawPath = rawParts.rawPath || "";
+  if ((u.protocol !== "http:" && u.protocol !== "https:") || !SELF_HOSTS.has(host) || u.username || u.password || u.port || u.host.includes(":") || rawPath.split("/").includes("..")) {
+    return null;
+  }
+  const fragFull = u.hash.startsWith("#") ? u.hash.slice(1) : u.hash;
+  if (SELF_READER_PATH_RE.test(rawPath) && fragFull.startsWith("/v/")) {
+    const frag = fragFull.slice(3).split("?", 1)[0];
+    if (frag.startsWith("youtube_") && validYtId(frag.slice(8))) {
+      return ["youtube", `https://www.youtube.com/watch?v=${frag.slice(8)}`];
+    }
+    const bm = /^bilibili_(BV1[0-9A-Za-z]{9}|av[1-9][0-9]{0,19})(?:_p([1-9][0-9]{0,3}))?$/.exec(frag);
+    if (bm) {
+      const page = Number(bm[2] || "1");
+      if (page >= 1 && page <= 1000) {
+        return ["bilibili", `https://www.bilibili.com/video/${bm[1]}${page > 1 ? `?p=${page}` : ""}`];
+      }
+    }
+    if (/^bilibili_ep[1-9][0-9]{0,19}$/.test(frag)) return ["bilibili", `https://www.bilibili.com/bangumi/play/${frag.slice(9)}`];
+    if (/^biliintl_[1-9][0-9]{0,19}$/.test(frag)) return ["bilibili", `https://www.bilibili.tv/en/video/${frag.slice(9)}`];
+    if (/^douyin_[0-9]{10,25}$/.test(frag)) return ["douyin", `https://www.douyin.com/video/${frag.slice(7)}`];
+    if (/^xiaohongshu_[0-9a-fA-F]{24}$/.test(frag)) return ["xiaohongshu", `https://www.xiaohongshu.com/explore/${frag.slice(12).toLowerCase()}`];
+    if (/^tiktok_[1-9][0-9]{0,24}$/.test(frag)) return ["tiktok", `https://www.tiktok.com/@_/video/${frag.slice(7)}`];
+    if (/^vimeo_[1-9][0-9]{0,19}$/.test(frag)) return ["vimeo", `https://vimeo.com/${frag.slice(6)}`];
+    if (/^facebook_[1-9][0-9]{0,19}$/.test(frag)) return ["facebook", `https://www.facebook.com/watch/?v=${frag.slice(9)}`];
+    const xm = /^x_([1-9][0-9]{0,19})(?:_p([1-4]))?$/.exec(frag);
+    if (xm) {
+      const xPage = Number(xm[2] || "1");
+      return ["x", `https://x.com/i/status/${xm[1]}${xPage > 1 ? `/video/${xPage}` : ""}`];
+    }
+    if (/^xiaoyuzhou_[0-9a-fA-F]{24}$/.test(frag)) return ["xiaoyuzhou", `https://www.xiaoyuzhoufm.com/episode/${frag.slice(11).toLowerCase()}`];
+    if (/^ximalaya_[1-9][0-9]{0,19}$/.test(frag)) return ["ximalaya", `https://www.ximalaya.com/sound/${frag.slice(9)}`];
+    const apm = /^applepodcasts_([1-9][0-9]{4,14})_([1-9][0-9]{5,19})$/.exec(frag);
+    if (apm) return ["applepodcasts", `https://podcasts.apple.com/us/podcast/id${apm[1]}?i=${apm[2]}`];
+    if (/^toutiao_[0-9]{10,25}$/.test(frag)) return ["toutiao", `https://www.toutiao.com/video/${frag.slice(8)}/`];
+    if (frag.startsWith("cctv_") && CCTV_VID_KEY_RE.test(frag.slice(5))) {
+      const cctvU = cctvVideoUrl(frag.slice(5));
+      if (cctvU) return ["cctv", cctvU];
+    }
+    return null;
+  }
+  if (allowOpen && rawPath === "/open") {
+    const urlVals = u.searchParams.getAll("url");
+    if (urlVals.length !== 1 || !urlVals[0].trim()) return null;
+    let rawInner = urlVals[0].trim();
+    if (/^https?%3a/i.test(rawInner)) {
+      try { rawInner = decodeURIComponent(rawInner).trim(); } catch { return null; }
+    }
+    const repairedInner = repairPasteDamage(rawInner, false);
+    const trimmedInner = trimGluedUrlTail(repairedInner);
+    const probe = trimmedInner.includes("://") ? trimmedInner : (trimmedInner.startsWith("//") ? `https:${trimmedInner}` : `https://${trimmedInner}`);
+    let innerHost = "";
+    try { innerHost = new URL(probe).hostname.toLowerCase(); } catch { innerHost = ""; }
+    const lowerTrim = trimmedInner.toLowerCase();
+    if (SELF_HOSTS.has(innerHost) || [...SELF_HOSTS].some((h) => lowerTrim.startsWith(`http://${h}`) || lowerTrim.startsWith(`https://${h}`))) {
+      return null;
+    }
+    let extractedInner;
+    try { extractedInner = extractVideoUrlInternal(rawInner, false); } catch { return null; }
+    const plat = detectPlatformInternal(extractedInner, false);
+    return plat !== "unknown" ? [plat, extractedInner] : null;
+  }
+  if (/^\/(?:[a-z]{2}(?:-[A-Za-z]{2,4})?\/)?watch\/?$/i.test(rawPath)) {
+    const vVals = u.searchParams.getAll("v");
+    const vid = vVals[0] || "";
+    if (validYtId(vid)) return ["youtube", `https://www.youtube.com/watch?v=${vid}`];
+    if (vVals.length === 1 && /^[1-9][0-9]{9,19}$/.test(vid)) return ["facebook", `https://www.facebook.com/watch/?v=${vid}`];
+    return null;
+  }
+  const ym = /^\/(?:[a-z]{2}(?:-[A-Za-z]{2,4})?\/)?(shorts|embed|live|v|e)\/([A-Za-z0-9_-]{11})\/?$/i.exec(rawPath);
+  if (ym && validYtId(ym[2])) return ["youtube", `https://www.youtube.com/${ym[1].toLowerCase()}/${ym[2]}`];
+  const tm = /^\/(?:en|zh|ja|pt-BR|zh-Hant|es)\/transcripts\/[a-z0-9]+(?:-[a-z0-9]+)*-([A-Za-z0-9_-]{11})\/?$/.exec(rawPath);
+  if (tm && validYtId(tm[1])) return ["youtube", `https://www.youtube.com/watch?v=${tm[1]}`];
+  const fbM = /^\/(?:[a-z]{2}(?:-[A-Za-z]{2,4})?\/)?(?:reel|[A-Za-z0-9._-]+\/videos)\/([1-9][0-9]{0,19})\/?$/.exec(rawPath);
+  if (fbM) return ["facebook", `https://www.facebook.com/watch/?v=${fbM[1]}`];
+  const dyM = /^\/(?:[a-z]{2}(?:-[A-Za-z]{2,4})?\/)?video\/([0-9]{18,25})\/?$/.exec(rawPath);
+  if (dyM) return ["douyin", `https://www.douyin.com/video/${dyM[1]}`];
+  const xhsM = /^\/(?:[a-z]{2}(?:-[A-Za-z]{2,4})?\/)?(?:explore|discovery\/item|user\/profile\/[0-9a-fA-F]{24})\/([0-9a-fA-F]{24})\/?$/.exec(rawPath);
+  if (xhsM) return ["xiaohongshu", `https://www.xiaohongshu.com/explore/${xhsM[1].toLowerCase()}`];
+  const ttM = /^\/(?:[a-z]{2}(?:-[A-Za-z]{2,4})?\/)?@(?:[A-Za-z0-9._-]{1,64})?\/video\/([1-9][0-9]{0,24})\/?$/.exec(rawPath);
+  if (ttM) return ["tiktok", `https://www.tiktok.com/@_/video/${ttM[1]}`];
+  const [xKind, , xTwid, xPage] = parseXPath(rawPath);
+  if (xKind === "video" && xTwid) return ["x", `https://x.com/i/status/${xTwid}${xPage > 1 ? `/video/${xPage}` : ""}`];
+  const bgM = /^\/(?:[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,2}\/)?bangumi\/play\/((?:ep|ss)[1-9][0-9]{0,19})\/?$/.exec(rawPath);
+  if (bgM) return ["bilibili", `https://www.bilibili.com/bangumi/play/${bgM[1]}`];
+  const chM = /^\/(?:[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,2}\/)?cheese\/play\/(ep[1-9][0-9]{0,19})\/?$/.exec(rawPath);
+  if (chM) return ["bilibili", `https://www.bilibili.com/cheese/play/${chM[1]}`];
+  const biliM = /^\/(?:[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,2}\/)?(?:video\/)?(BV1[0-9A-Za-z]{9}|av[1-9][0-9]{0,19})(?:\/p=([^/]*))?\/?$/.exec(rawPath);
+  if (biliM) {
+    const qPart = parseStrictBiliQueryPart(u.search ? u.search.slice(1) : "");
+    if (!qPart) return null;
+    const [hasQP, qP] = qPart;
+    let page = qP;
+    if (biliM[2] !== undefined) {
+      const pathP = parseValidPart(biliM[2]);
+      if (pathP === null || (hasQP && qP !== pathP)) return null;
+      page = pathP;
+    }
+    return ["bilibili", `https://www.bilibili.com/video/${biliM[1]}${page > 1 ? `?p=${page}` : ""}`];
+  }
+  if (!/^\/(?:[a-z]{2}(?:-[A-Za-z]{2,4})?\/)?(?:open(?:\/|$)|watch(?:\/|$)|(?:share\/)?(?:video|note)(?:\/|$))/i.test(rawPath)) {
+    const rawModals = u.searchParams.getAll("modal_id");
+    if (rawModals.length === 1 && /^[0-9]{10,25}$/.test(rawModals[0])) {
+      return ["douyin", `https://www.douyin.com/video/${rawModals[0]}`];
+    }
+  }
+  return null;
+}
+
+function detectPlatformDirect(rawUrl, allowSelf = true) {
   if (typeof rawUrl !== "string" || !rawUrl || /[\s\x00-\x1f\x7f\\]/.test(rawUrl)) return "unknown";
   const rawParts = parseRawHttpParts(rawUrl);
   let u;
@@ -609,20 +819,45 @@ function detectPlatformDirect(rawUrl) {
   const path = u.pathname || "";
   const rawPath = rawParts ? rawParts.rawPath : path;
   if (!host || isRedirectorEndpoint(host, path)) return "unknown";
+  if (SELF_HOSTS.has(host)) {
+    if (!allowSelf) return "unknown";
+    const unwrappedSelf = unwrapSelfUrl(rawUrl);
+    return unwrappedSelf ? unwrappedSelf[0] : "unknown";
+  }
   if (FILMOT_HOSTS.has(host)) {
     if (!rawParts || /[:@\\]/.test(rawParts.authority)) return "unknown";
     return filmotYoutubeId(rawPath) ? "youtube" : "unknown";
+  }
+  if (host === "r.rednote.com" || host === "www.r.rednote.com" || (host === "www.rednote.com" && rawPath.startsWith("/o/"))) {
+    if (!rawParts || /[:@\\]/.test(rawParts.authority) || u.port || u.host.includes(":") || rawPath.split("/").includes("..")) return "unknown";
+    return REDNOTE_SHORT_PATH_RE.test(rawPath) ? "xiaohongshu" : "unknown";
+  }
+  if (TIKTOK_SHORT_HOSTS.has(host)) {
+    if (!rawParts || /[:@\\]/.test(rawParts.authority) || u.port || u.host.includes(":")) return "unknown";
+    return /^\/[A-Za-z0-9_-]{1,64}\/?$/.test(rawPath) ? "tiktok" : "unknown";
+  }
+  if (TIKTOK_HOSTS.has(host)) {
+    if (isTiktokAppPromoUrl(rawUrl) || TIKTOK_PHOTO_PATH_RE.test(rawPath) || TIKTOK_LIVE_PATH_RE.test(rawPath) || TIKTOK_MUSIC_PATH_RE.test(rawPath)) {
+      return "unknown";
+    }
+    return TIKTOK_VIDEO_PATH_RE.test(rawPath) ? "tiktok" : "unknown";
+  }
+  if (host === "t.co") {
+    if (!rawParts || /[:@\\]/.test(rawParts.authority) || u.port || u.host.includes(":")) return "unknown";
+    return /^\/[A-Za-z0-9]{1,32}\/?$/.test(rawPath) ? "x" : "unknown";
+  }
+  if (X_HOSTS.has(host)) {
+    if (rawPath.split("/").includes("..")) return "unknown";
+    return parseXPath(rawPath)[0] === "video" ? "x" : "unknown";
   }
   const bare = host.startsWith("www.") || host.startsWith("m.") ? host.slice(host.indexOf(".") + 1) : host;
 
   if (["youtube.com", "youtu.be", "youtube-nocookie.com"].includes(bare) || host === "music.youtube.com") return "youtube";
   if (["bilibili.com", "b23.tv", "bilibili.tv", "biliintl.com", "bili.im", "bili2233.cn"].includes(bare)) return "bilibili";
-  if (bare === "tiktok.com" || ["vm.tiktok.com", "vt.tiktok.com"].includes(host)) return "tiktok";
   if (bare === "vimeo.com" || host === "player.vimeo.com") return "vimeo";
   if (["douyin.com", "iesdouyin.com"].includes(bare) || ["v.douyin.com", "jingxuan.douyin.com"].includes(host)) return "douyin";
   if (["xiaohongshu.com", "rednote.com", "xhslink.com", "xhslink.cn"].includes(bare)) return "xiaohongshu";
   if (["facebook.com", "fb.watch", "fb.com"].includes(bare) || ["web.facebook.com", "mbasic.facebook.com"].includes(host)) return "facebook";
-  if (["x.com", "twitter.com", "t.co"].includes(bare) || ["mobile.twitter.com", "mobile.x.com"].includes(host)) return "x";
   if (XIAOYUZHOU_HOSTS.has(host)) return /^\/episode\/[0-9a-fA-F]{24}\/?$/.test(rawPath) ? "xiaoyuzhou" : "unknown";
   if (XIMALAYA_SHORT_HOSTS.has(host)) return rawPath.replace(/^\/+|\/+$/g, "") ? "ximalaya" : "unknown";
   if (XIMALAYA_HOSTS.has(host) && !((host === "ximalaya.com" || host === "www.ximalaya.com") && /^\/album\/\d+\.xml$/i.test(rawPath))) {
@@ -642,20 +877,37 @@ function detectPlatformDirect(rawUrl) {
   return "unknown";
 }
 
-export function detectPlatform(rawUrl) {
+function detectPlatformInternal(rawUrl, allowSelf = true) {
   const unwrapped = unwrapRedirectUrl(rawUrl);
-  return unwrapped !== null ? detectPlatformDirect(unwrapped) : detectPlatformDirect(rawUrl);
+  return unwrapped !== null ? detectPlatformDirect(unwrapped, false) : detectPlatformDirect(rawUrl, allowSelf);
 }
 
-function canonicalizeVideoUrl(rawUrl) {
+export function detectPlatform(rawUrl) {
+  return detectPlatformInternal(rawUrl, true);
+}
+
+function canonicalizeVideoUrl(rawUrl, allowSelf = true) {
   const rawParts = parseRawHttpParts(rawUrl);
   if (!rawParts || /[:@\\]/.test(rawParts.authority)) return rawUrl;
   let u;
   try { u = new URL(rawUrl); } catch { return rawUrl; }
+  if (u.username || u.password || u.port || u.host.includes(":")) return rawUrl;
   const dyVid = douyinShareVideoId(rawParts);
   if (dyVid) return `https://www.douyin.com/video/${dyVid}`;
   const host = u.hostname.toLowerCase();
   const rawPath = rawParts.rawPath;
+  if (allowSelf && SELF_HOSTS.has(host)) {
+    const unwrappedSelf = unwrapSelfUrl(rawUrl);
+    if (unwrappedSelf) return unwrappedSelf[1];
+  }
+  if ((host === "r.rednote.com" || host === "www.r.rednote.com" || host === "www.rednote.com") && !rawPath.split("/").includes("..")) {
+    const rm = REDNOTE_SHORT_PATH_RE.exec(rawPath);
+    if (rm) return `https://r.rednote.com/o/${rm[1]}`;
+  }
+  if (X_HOSTS.has(host) && !rawPath.split("/").includes("..")) {
+    const [xKind, xHandle, xTwid, , xMv] = parseXPath(rawPath);
+    if (xKind === "video" && xMv && xTwid) return `https://x.com/${xHandle || "i"}/status/${xTwid}`;
+  }
   if (FILMOT_HOSTS.has(host)) {
     const fVid = filmotYoutubeId(rawPath);
     if (fVid) return `https://www.youtube.com/watch?v=${fVid}`;
@@ -673,22 +925,22 @@ function canonicalizeVideoUrl(rawUrl) {
   return rawUrl;
 }
 
-function repairClippedHttpTokens(text) {
+function repairClippedHttpTokens(text, allowSelf = true) {
   if (!text) return text;
   return text.replace(CLIPPED_HTTP_INLINE_RE, (full, prefix, body) => {
     const scheme = prefix.toLowerCase() === "ttp://" ? "http://" : "https://";
     const cand = `${scheme}${body}`;
     const pieces = splitGluedHttpUrls(trimGluedUrlTail(cand));
     const first = trimGluedUrlTail(pieces[0] || "");
-    if (first && first.length <= 2048 && detectPlatform(first) !== "unknown") {
+    if (first && first.length <= 2048 && detectPlatformInternal(first, allowSelf) !== "unknown") {
       return cand;
     }
     return full;
   });
 }
 
-function repairPasteDamage(text) {
-  let repaired = repairClippedHttpTokens(text);
+function repairPasteDamage(text, allowSelf = true) {
+  let repaired = repairClippedHttpTokens(text, allowSelf);
   repaired = repaired.replace(GLUED_TITLE_RE, "$& ");
   repaired = repaired.replace(REPAIR_SCHEME_RE, (_full, g1, g2) => {
     const tok = String(g1 || g2 || "").toLowerCase();
@@ -702,10 +954,10 @@ function repairPasteDamage(text) {
   });
   repaired = repaired.replace(REPAIR_WWW_PREFIX_RE, (_full, sch) => `${sch || ""}www.`);
   repaired = repaired.replace(REPAIR_SUBDOMAIN_SEP_RE, "$1.");
-  return repairClippedHttpTokens(repaired);
+  return repairClippedHttpTokens(repaired, allowSelf);
 }
 
-export function extractVideoUrl(rawInput) {
+function extractVideoUrlInternal(rawInput, allowSelf = true) {
   const text = String(rawInput || "").trim();
   if (!text) throw new Error("Video URL or share text cannot be empty.");
   const lowerText = text.toLowerCase();
@@ -722,13 +974,17 @@ export function extractVideoUrl(rawInput) {
     if (dm) return resolveBiliDeepLink(dm[1], dm[2] || "");
   }
 
-  const repairedText = repairPasteDamage(text);
+  const repairedText = repairPasteDamage(text, allowSelf);
 
-  const matches = scanHttpUrls(repairedText);
+  let matches = scanHttpUrls(repairedText);
+  if (matches.length > 1) {
+    const nonPromo = matches.filter((c) => !isTiktokAppPromoUrl(c));
+    if (nonPromo.length > 0) matches = nonPromo;
+  }
   for (const candidate of matches) {
     const unwrapped = unwrapRedirectUrl(candidate);
-    if (unwrapped !== null) return canonicalizeVideoUrl(unwrapped);
-    if (detectPlatformDirect(candidate) !== "unknown") return canonicalizeVideoUrl(candidate);
+    if (unwrapped !== null) return canonicalizeVideoUrl(unwrapped, false);
+    if (detectPlatformDirect(candidate, allowSelf) !== "unknown") return canonicalizeVideoUrl(candidate, allowSelf);
   }
 
   for (const bm of repairedText.matchAll(BARE_HOST_URL_RE)) {
@@ -736,8 +992,8 @@ export function extractVideoUrl(rawInput) {
       const candidate = trimGluedUrlTail(piece);
       if (!candidate) continue;
       const unwrapped = unwrapRedirectUrl(candidate);
-      if (unwrapped !== null) return canonicalizeVideoUrl(unwrapped);
-      if (detectPlatformDirect(candidate) !== "unknown") return canonicalizeVideoUrl(candidate);
+      if (unwrapped !== null) return canonicalizeVideoUrl(unwrapped, false);
+      if (detectPlatformDirect(candidate, allowSelf) !== "unknown") return canonicalizeVideoUrl(candidate, allowSelf);
     }
   }
 
@@ -758,6 +1014,10 @@ export function extractVideoUrl(rawInput) {
     "TikTok, Vimeo, Facebook, Douyin, Xiaohongshu, X (Twitter), Xiaoyuzhou, Ximalaya, " +
     "Apple Podcasts, Podcast RSS, Toutiao/Xigua, or CCTV."
   );
+}
+
+export function extractVideoUrl(rawInput) {
+  return extractVideoUrlInternal(rawInput, true);
 }
 
 export function normalizeVideoUrl(rawInput) {

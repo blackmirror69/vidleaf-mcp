@@ -4,6 +4,22 @@ All notable changes to `vidleaf-mcp` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0] - 2026-12-25
+
+### Added
+- **RedNote `r.rednote.com/o/` Short Links, Feishu Redirector Unwrapping, X `/mediaViewer` & TikTok Promo Filtering (`src/vidleaf_mcp/urls.py` & `js/core.mjs`)**:
+  - Recognizes Xiaohongshu / RedNote international mobile short links (`r.rednote.com/o/<1-64 alphanumeric>`, including schemeless bare URLs) as platform `"xiaohongshu"`, normalizes pasted host typos `www.r.rednote.com/o/<id>` and `www.rednote.com/o/<id>` to `https://r.rednote.com/o/<id>`, and excludes `r.rednote.com` from `podcastrss` fallback domains.
+  - Unwraps single-hop Feishu safety interstitial links (`security.feishu.cn/link/safety?target=...`), including bare/schemeless paste forms.
+  - Normalizes X (Twitter) fullscreen status URLs (`/<user-or-i>/status(es)/<id>/mediaViewer` and `/i/web/status/<id>/mediaViewer`) to clean status URLs without `/mediaViewer` while rejecting non-video `/photo/...` and `/i/broadcasts|spaces|events/...` paths.
+  - Exported `is_tiktok_app_promo_url` (Python) and `isTiktokAppPromoUrl` (Node.js) to filter TikTok / TikTok Lite app-download promo banners (`/tiktoklite`, `/download`) out of mobile share copy so real video links (`vm.tiktok.com/...`, `tiktok.com/@.../video/...`) extract cleanly.
+- **Symmetric Dual-Domain `SELF_HOSTS` Self-Link Unwrapping (`vidleaf.app` & `getvidleaf.com`)**:
+  - Exported `SELF_HOSTS` across `vidleaf.app` and `getvidleaf.com` (`www.`, `m.`, bare) with strict single-hop `/open?url=<inner>` unwrapping (blocking recursive self-host targets), reader `#/v/<key>` hash unwrapping across all supported platforms, domain-swap path unwrapping (`/watch?v=`, `/shorts|embed|live|v|e/`, `/video/`, `/bangumi/play/`, `/cheese/play/`, `/<user>/status/`), and public CC BY lecture transcript path unwrapping (`/<locale>/transcripts/<slug>-<11-char YT ID>`).
+  - Documented optional `VIDLEAF_BASE_URL=https://getvidleaf.com` fallback configuration for networks where `.app` domains resolve slowly.
+
+### Fixed
+- **Strict `BV1[0-9A-Za-z]{9}` Enforcement**: Tightened Bilibili bare `BV` token and `bilibili://video/` deep-link patterns from `BV[0-9A-Za-z]{10}` to `BV1[0-9A-Za-z]{9}` in both Python and Node.js so non-`BV1` 12-character alphanumeric tokens are never misclassified as Bilibili video IDs.
+- **Expanded Multilingual Guide & Entity Documentation**: Synced 6-locale YouTube Transcript Tools Comparison guides, YouTube Transcript to Markdown Research Notes guides, Bilingual Notes guides, Audio-to-Text & Chinese YouTube Summary tools, and About Vidleaf entity pages alongside companion `vidleaf-open` `v1.7.0`.
+
 ## [1.4.0] - 2026-12-20
 
 ### Added

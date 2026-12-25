@@ -4,9 +4,9 @@
 
 | Version | Supported |
 | :--- | :--- |
+| `1.5.x` | Yes |
 | `1.4.x` | Yes |
-| `1.3.x` | Yes |
-| `<= 1.2.x` | Upgrade to `1.4.0+` |
+| `<= 1.3.x` | Upgrade to `1.5.0+` |
 
 ## Security Architecture
 
