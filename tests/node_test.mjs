@@ -15,7 +15,7 @@ import {
 import { TOOLS } from "../js/tools.mjs";
 
 test("Existing 8 platforms, Douyin CJK modal_id, and bilibili/biliintl deep links", () => {
-  assert.equal(VERSION, "1.5.0");
+  assert.equal(VERSION, "1.6.0");
   assert.equal(SUPPORTED_PLATFORMS.length, 14);
   assert.equal(extractVideoUrl("BV1GJ411x7h7"), "https://www.bilibili.com/video/BV1GJ411x7h7");
   const dy = extractVideoUrl("7.43 复制打开抖音 https://v.douyin.com/iYAbCdEf/ 看看");
@@ -380,6 +380,157 @@ test("v1.5.0 RedNote r.rednote.com, Feishu safety redirector, X mediaViewer, Tik
   }
 });
 
+test("v1.6.0 6 URL & share-text rules and timestamped reader links", () => {
+  // Rule 1: *.cctv.cn support & articctvcn_ self-link unwrapping
+  for (const u of [
+    "https://tv.cctv.cn/2026/12/01/VIDE1234567890123456.shtml",
+    "https://news.cctv.cn/2026/12/01/ARTI1234567890123456.shtml",
+    "https://app.cctv.cn/special/m/livevod/index.html?guid=0123456789abcdef0123456789abcdef",
+    "news.cctv.cn/2026/12/01/ARTI1234567890123456.shtml",
+    "https://news. cctv.cn/2026/12/01/ARTI1234567890123456.shtml",
+  ]) {
+    assert.equal(detectPlatform(extractVideoUrl(u)), "cctv", u);
+  }
+  assert.equal(detectPlatform("https://tv.cctv.cn/feed.xml"), "unknown");
+  assert.equal(
+    extractVideoUrl("https://vidleaf.app/#/v/cctv_articctvcn_news_20261201_ARTI1234567890123456"),
+    "https://news.cctv.cn/2026/12/01/ARTI1234567890123456.shtml"
+  );
+  assert.equal(detectPlatform("https://getvidleaf.com/#/v/cctv_articctvcn_news_20261201_ARTI1234567890123456"), "cctv");
+
+  // Rule 2: Ximalaya mobile track & share URLs + mixed-case category slugs
+  const xmTarget = "https://www.ximalaya.com/sound/956291436";
+  for (const xmRaw of [
+    "https://m.ximalaya.com/m-revision/common/track/956291436",
+    "https://m.ximalaya.com/m-revision/page/track/v2/956291436/",
+    "https://m.ximalaya.com/mobile-playpage/track/956291436/1735000000",
+    "https://m.ximalaya.com/mobile/v1/track/share/content?trackId=956291436&tpName=weixin",
+    "https://m.ximalaya.com/m-revision/page/track/v3?trackId=956291436",
+    "https://www.ximalaya.com/revision/track?trackId=956291436",
+    "https://www.ximalaya.com/3D_audio/116203711/956291436",
+    "https://www.ximalaya.com/NYingShi/116203711/956291436/",
+  ]) {
+    assert.equal(detectPlatform(xmRaw), "ximalaya", xmRaw);
+    assert.equal(extractVideoUrl(xmRaw), xmTarget, xmRaw);
+  }
+  for (const xmBad of [
+    "https://m.ximalaya.com/mobile-playpage/track/956291436/../evil",
+    "https://www.ximalaya.com/revision/track?trackId=0",
+    "https://www.ximalaya.com/revision/track?trackId=123&trackId=456",
+    "https://www.ximalaya.com/Gatekeeper/116203711/956291436",
+    "https://www.ximalaya.com/Page/116203711/956291436",
+    "https://www.ximalaya.com/Common/116203711/956291436",
+    "https://www.ximalaya.com/12345/116203711/956291436",
+  ]) {
+    assert.equal(detectPlatform(xmBad), "unknown", xmBad);
+  }
+
+  // Rule 3: Xiaohongshu / RedNote locale-prefixed paths
+  const nid = "691ac1770000000004020b58";
+  const uid = "5f1111110000000001001111";
+  for (const xhsU of [
+    `https://www.rednote.com/zh/discovery/item/${nid}?xsec_token=tok_123`,
+    `https://www.xiaohongshu.com/en/explore/${nid}`,
+    `https://www.rednote.com/zh-TW/user/profile/${uid}/${nid}`,
+    `https://m.rednote.com/zh-Hant-HK/discovery/item/${nid.toUpperCase()}/`,
+  ]) {
+    assert.equal(detectPlatform(xhsU), "xiaohongshu", xhsU);
+    assert.equal(extractVideoUrl(xhsU), xhsU, xhsU);
+  }
+  assert.equal(
+    extractVideoUrl(`https://vidleaf.app/zh-Hant-HK/discovery/item/${nid.toUpperCase()}`),
+    `https://www.xiaohongshu.com/explore/${nid}`
+  );
+  for (const xhsBad of [
+    "https://www.rednote.com/zh/search_result?keyword=podcast",
+    "https://www.rednote.com/zh",
+    "https://www.xiaohongshu.com/en/explore/not24hex",
+  ]) {
+    assert.equal(detectPlatform(xhsBad), "unknown", xhsBad);
+  }
+
+  // Rule 4: Short-link glued encoded-space / NBSP / ideographic-space tail stripping
+  for (const [rawShort, expShort, expPlat] of [
+    ["https://vt.tiktok.com/ZStNknuVH/%C2%A0%20%E0%B8%96%E0%B9%89%E0%B8%B2", "https://vt.tiktok.com/ZStNknuVH", "tiktok"],
+    ["https://vm.tiktok.com/ZMh123abc%C2%A0caption", "https://vm.tiktok.com/ZMh123abc", "tiktok"],
+    ["https://v.douyin.com/iY8own_1/%C2%A0%20share-text", "https://v.douyin.com/iY8own_1", "douyin"],
+    ["https://b23.tv/AbCdEf1/%20%E3%80%90video%E3%80%91", "https://b23.tv/AbCdEf1", "bilibili"],
+    ["https://bili2233.cn/XyZ987/%E3%80%80share", "https://bili2233.cn/XyZ987", "bilibili"],
+    ["https://bili.im/IntL12/%09caption", "https://bili.im/IntL12", "bilibili"],
+    ["https://xhslink.com/a/1234AbCd/%C2%A0%20note", "https://xhslink.com/a/1234AbCd", "xiaohongshu"],
+    ["https://www.rednote.com/o/2abcXYZ/%20rednote", "https://r.rednote.com/o/2abcXYZ", "xiaohongshu"],
+    ["https://fb.watch/xYz_123/%C2%A0%20reel", "https://fb.watch/xYz_123", "facebook"],
+    ["https://t.co/AbCd1234/%0Apost", "https://t.co/AbCd1234", "x"],
+    ["https://xima.tv/XmLy99/%20podcast", "https://xima.tv/XmLy99", "ximalaya"],
+    ["https://v.ixigua.com/iYAbCdEf/%E3%80%80西瓜", "https://v.ixigua.com/iYAbCdEf", "toutiao"],
+  ]) {
+    assert.equal(extractVideoUrl(rawShort), expShort, rawShort);
+    assert.equal(detectPlatform(extractVideoUrl(rawShort)), expPlat, rawShort);
+  }
+  assert.equal(
+    detectPlatform("https://vt.tiktok.com/ZStNknuVH/%C2%A0https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DdQw4w9WgXcQ"),
+    "unknown"
+  );
+
+  // Rule 5: Bilibili wrapper domain unwrapping & glued BV1...https://... split
+  for (const [wrapRaw, wrapExp] of [
+    ["https://bilibilivideosdownloader.com/BV19E411D78Q", "https://www.bilibili.com/video/BV19E411D78Q"],
+    ["https://www.bilibilivideosdownloader.com/video/BV19E411D78Q?p=3", "https://www.bilibili.com/video/BV19E411D78Q?p=3"],
+    ["https://bilibilivideosdownloader.com/?url=https%3A%2F%2Fwww.bilibili.com%2Fvideo%2FBV19E411D78Q%3Fp%3D2", "https://www.bilibili.com/video/BV19E411D78Q?p=2"],
+    ["https://downsub.com/?url=BV19E411D78Q&p=4", "https://www.bilibili.com/video/BV19E411D78Q?p=4"],
+    ["savesubs.com/video/BV19E411D78Q?p=2", "https://www.bilibili.com/video/BV19E411D78Q?p=2"],
+    ["BV1dvNazjELqhttps://b23.tv/ueqBWEe", "https://www.bilibili.com/video/BV1dvNazjELq"],
+    ["看下BV1dvNazjELqhttps://www.youtube.com/watch?v=dQw4w9WgXcQ", "https://www.bilibili.com/video/BV1dvNazjELq"],
+  ]) {
+    assert.equal(extractVideoUrl(wrapRaw), wrapExp, wrapRaw);
+    assert.equal(detectPlatform(extractVideoUrl(wrapRaw)), "bilibili", wrapRaw);
+  }
+  for (const wrapBad of [
+    "https://bilibilivideosdownloader.com/",
+    "https://bilibilivideosdownloader.com/feed.xml",
+    "https://bilibilivideosdownloader.com/video/BV19E411D78Q?p=1001",
+    "https://downsub.com/?url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DdQw4w9WgXcQ",
+  ]) {
+    assert.equal(detectPlatform(wrapBad), "unknown", wrapBad);
+  }
+
+  // Rule 6: Reject Bilibili dynamic/text posts unless valid bvid= is present
+  for (const dynU of [
+    "https://t.bilibili.com/987654321012345678",
+    "https://t.vidleaf.app/987654321012345678",
+    "https://t.getvidleaf.com/987654321012345678",
+    "https://www.bilibili.com/opus/987654321012345678",
+    "https://m.bilibili.com/dynamic/987654321012345678",
+    "https://www.bilibili.com/v/opus/987654321012345678",
+    "https://m.bilibili.com/h5/dynamic/detail/987654321012345678",
+    "https://www.bilibili.com/en/opus/987654321012345678?not_bvid=BV1GJ411x7h7",
+  ]) {
+    assert.equal(detectPlatform(dynU), "unknown", dynU);
+  }
+  assert.equal(detectPlatform("https://www.bilibili.com/opus/987654321012345678?bvid=BV1GJ411x7h7"), "bilibili");
+  assert.equal(
+    extractVideoUrl("动态 https://t.bilibili.com/987654321012345678 视频 https://www.bilibili.com/video/BV1GJ411x7h7"),
+    "https://www.bilibili.com/video/BV1GJ411x7h7"
+  );
+
+  // Timestamp preservation in buildOpenUrl
+  const ytHms = buildOpenUrl("https://www.youtube.com/watch?v=UF8uR6Z6KLc&t=1m30s");
+  assert.equal(ytHms.extracted_url, "https://www.youtube.com/watch?v=UF8uR6Z6KLc&t=90");
+  assert.equal(ytHms.domain_swap_url, "https://vidleaf.app/watch?v=UF8uR6Z6KLc&t=90");
+
+  const ytStart = buildOpenUrl("https://www.youtube.com/watch?v=UF8uR6Z6KLc&start=95.8");
+  assert.equal(ytStart.extracted_url, "https://www.youtube.com/watch?v=UF8uR6Z6KLc&t=95");
+  assert.equal(ytStart.domain_swap_url, "https://vidleaf.app/watch?v=UF8uR6Z6KLc&t=95");
+
+  const ytShortT = buildOpenUrl("https://youtu.be/UF8uR6Z6KLc?t=90s");
+  assert.equal(ytShortT.extracted_url, "https://youtu.be/UF8uR6Z6KLc?t=90");
+  assert.equal(ytShortT.domain_swap_url, "https://vidleaf.app/watch?v=UF8uR6Z6KLc&t=90");
+
+  const biliHashT = buildOpenUrl("https://www.bilibili.com/video/BV1GJ411x7h7?p=2#t=1h2m3s");
+  assert.equal(biliHashT.extracted_url, "https://www.bilibili.com/video/BV1GJ411x7h7?p=2&t=3723");
+  assert.equal(biliHashT.domain_swap_url, "https://vidleaf.app/video/BV1GJ411x7h7?p=2&t=3723");
+});
+
 test("MCP stdio JSON-RPC server handles initialize, tools/list, read, search, capabilities, and no-caption fallback", async () => {
   const mockFetch = async (url) => {
     const u = new URL(url);
@@ -400,13 +551,15 @@ test("MCP stdio JSON-RPC server handles initialize, tools/list, read, search, ca
   const srv = new McpStdioServer(new VidleafClient({ fetchImpl: mockFetch }));
   const initResp = await srv.handleMessage({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } });
   assert.equal(initResp.result.protocolVersion, "2025-06-18");
-  assert.equal(initResp.result.serverInfo.version, "1.5.0");
+  assert.equal(initResp.result.serverInfo.version, "1.6.0");
 
   const listResp = await srv.handleMessage({ jsonrpc: "2.0", id: 2, method: "tools/list" });
   assert.equal(listResp.result.tools.length, TOOLS.length);
 
   const capResp = await srv.handleMessage({ jsonrpc: "2.0", id: 5, method: "resources/read", params: { uri: "vidleaf://capabilities" } });
-  assert.equal(JSON.parse(capResp.result.contents[0].text).platforms.length, 14);
+  const capObj = JSON.parse(capResp.result.contents[0].text);
+  assert.equal(capObj.platforms.length, 14);
+  assert.equal(capObj.chrome_extension, "https://chromewebstore.google.com/detail/vidleaf-video-reader/hodadogncffpjilbkdaghpaoafmklfdc");
 
   const readResp = await srv.handleMessage({
     jsonrpc: "2.0",
@@ -421,7 +574,23 @@ test("MCP stdio JSON-RPC server handles initialize, tools/list, read, search, ca
     jsonrpc: "2.0",
     id: 4,
     method: "tools/call",
-    params: { name: "search_video_transcript", arguments: { url: "https://www.youtube.com/watch?v=UF8uR6Z6KLc", keywords: ["hungry"] } },
+    params: { name: "search_video_transcript", arguments: { url: "https://www.youtube.com/watch?v=UF8uR6Z6KLc", keywords: ["hungry"], locale: "en" } },
   });
   assert.equal(searchResp.result.structuredContent.total_hits, 1);
+  assert.equal(
+    searchResp.result.structuredContent.hits[0].reader_jump_url,
+    "https://vidleaf.app/en/#/v/youtube_UF8uR6Z6KLc?lang=en&t=10"
+  );
+  assert.equal(searchResp.result.structuredContent.hits[0].jump_url, "https://vidleaf.app/en/#/v/youtube_UF8uR6Z6KLc?lang=en&t=10");
+
+  const searchZhResp = await srv.handleMessage({
+    jsonrpc: "2.0",
+    id: 6,
+    method: "tools/call",
+    params: { name: "search_video_transcript", arguments: { url: "https://www.youtube.com/watch?v=UF8uR6Z6KLc", keywords: ["hungry"], locale: "zh" } },
+  });
+  assert.equal(
+    searchZhResp.result.structuredContent.hits[0].reader_jump_url,
+    "https://vidleaf.app/?ui=zh#/v/youtube_UF8uR6Z6KLc?lang=en&t=10"
+  );
 });

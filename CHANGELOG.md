@@ -4,6 +4,22 @@ All notable changes to `vidleaf-mcp` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0] - 2026-12-29
+
+### Added
+- **Timestamped Deep-Reader Links (`search_video_transcript` & `build_vidleaf_open_link`)**:
+  - `search_video_transcript` now returns `reader_jump_url` on every match in `hits[]` (documented in both `src/vidleaf_mcp/tools.py` and `js/tools.json`), pointing directly to the exact `[MM:SS]` timestamp in the Vidleaf reader (`/<locale>/#/v/<video_key>?lang=<lang>&t=<seconds>`, `/?ui=zh#/v/...` for `zh`, or `/#/v/...` when `locale` is unset), and defaults `jump_url` to `reader_jump_url` whenever a platform lacks native timestamped playback URLs.
+  - `build_vidleaf_open_link` (`build_open_url` / `buildOpenUrl`) now automatically inspects YouTube and Bilibili URLs for existing `?t=`, `?start=`, or `#t=` timestamps (supporting integer/decimal seconds like `90` or `90s` and `1h2m3s` / `1m30s` strings) when `start_seconds` is omitted, preserving and normalizing `t=<seconds>` across both `extracted_url` and `domain_swap_url` (including `youtu.be/<id>?t=...`).
+- **Expanded 14-Platform URL & Mobile Share-Text Normalization (`src/vidleaf_mcp/urls.py` & `js/core.mjs`)**:
+  - **`*.cctv.cn` Parity**: Recognizes `*.cctv.cn` VOD and dated `ARTI` video pages alongside `*.cctv.com` and `*.cntv.cn`, supports `#/v/cctv_articctvcn_<sub_YYYYMMDD_ARTI...>` self-link unwrapping, repairs schemeless/spaced `cctv.cn` hostnames, and excludes `cctv.cn` from `podcastrss` fallback domains.
+  - **Ximalaya Mobile Track & Share Links**: Canonicalizes `/m-revision/(common|page)/track(/v1..v3)/<id>`, `/mobile-playpage/track/<id>(/...)`, query-based track shares (`/mobile/v1/track/share/content`, `/m-revision/(common|page)/track`, `/revision/track` with `trackId=<id>`), and mixed-case category track paths (e.g. `/3D_audio/<album>/<track>`, `/NYingShi/<album>/<track>`) to `https://www.ximalaya.com/sound/<id>`.
+  - **Xiaohongshu / RedNote Locale-Prefixed Paths**: Accepts BCP-47 locale prefixes (`/<locale>/explore/<24hex>`, `/<locale>/discovery/item/<24hex>`, `/<locale>/user/profile/<24hex>/<24hex>`) on `xiaohongshu.com`, `rednote.com`, and self-hosted domain-swap links while rejecting non-note search/directory pages.
+  - **Short-Link Glued Encoded-Space / NBSP / Ideographic-Space Tail Stripping**: Strips trailing `%20`, `%C2%A0` (`\u00a0`), `%E3%80%80` (`\u3000`), and `%09`/`%0A`/`%0D` share captions glued onto short-link paths (`vt.tiktok.com`, `vm.tiktok.com`, `v.douyin.com`, `fb.watch`, `xima.tv`, `v.ixigua.com`, `b23.tv`, `bili2233.cn`, `bili.im`, `t.co`, `xhslink.com`/`.cn`, `r.rednote.com/o/`) while preserving multi-URL safety when a nested `://` or `https%3A%2F%2F` follows.
+  - **Bilibili Wrapper Unwrapping & Glued `BV1...https://...` Splitting**: Unwraps `downsub.com`, `savesubs.com`, and `bilibilivideosdownloader.com` Bilibili wrapper URLs (`/BV1...`, `/video/BV1...`, `?url=BV1...`, `?url=https://www.bilibili.com/video/BV1...` with `?p=2..1000`), excludes `bilibilivideosdownloader.com` from `podcastrss`, and splits bare `BV1...` IDs glued directly before `http(s)://` in pasted text.
+  - **Bilibili Dynamic / Text Post Filtering**: Rejects non-video Bilibili dynamic and text posts (`t.bilibili.com`, `t.vidleaf.app`, `t.getvidleaf.com`, and `bilibili.com/(opus|dynamic|v/opus|h5/dynamic)` without a valid `bvid=BV1...` query) as `"unknown"` so `extract_video_url` never misclassifies text posts as Bilibili videos.
+- **Capabilities Resource & Companion Chrome Extension**:
+  - Added `"chrome_extension"` (`https://chromewebstore.google.com/detail/vidleaf-video-reader/hodadogncffpjilbkdaghpaoafmklfdc`) to `vidleaf://capabilities` in both Python and Node.js servers, synced companion `vidleaf-open` references to `v1.8.0`, and linked official Privacy Policy and Content Rules in `pyproject.toml`, `README.md`, `README.zh-CN.md`, and `SECURITY.md`.
+
 ## [1.5.0] - 2026-12-25
 
 ### Added

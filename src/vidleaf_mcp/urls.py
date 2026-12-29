@@ -54,6 +54,23 @@ SELF_HOSTS = frozenset((
 ))
 _SELF_READER_PATH_RE = re.compile(r"^(?:/(?:(?:zh|en|es|ja|pt-br|zh-hant)/?)?)?$", re.IGNORECASE)
 _REDNOTE_SHORT_PATH_RE = re.compile(r"^/o/([A-Za-z0-9]{1,64})/?$")
+_XHS_HOSTS = frozenset((
+    "xiaohongshu.com", "www.xiaohongshu.com", "m.xiaohongshu.com",
+    "rednote.com", "www.rednote.com", "m.rednote.com",
+))
+_XHS_SHORT_HOSTS = frozenset(("xhslink.com", "www.xhslink.com", "xhslink.cn", "www.xhslink.cn"))
+_XHS_NOTE_PATH_RE = re.compile(
+    r"^/(?:[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,2}/)?(?:explore|discovery/item|user/profile/[0-9a-fA-F]{24})/([0-9a-fA-F]{24})/?$"
+)
+_BILI_WRAPPER_HOSTS = frozenset((
+    "downsub.com", "www.downsub.com",
+    "savesubs.com", "www.savesubs.com",
+    "bilibilivideosdownloader.com", "www.bilibilivideosdownloader.com",
+))
+_BILI_DYNAMIC_POST_PATH_RE = re.compile(
+    r"^/(?:[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,2}/)?(?:opus|dynamic|v/opus|h5/dynamic(?:/detail)?)(?:/[0-9]+)?(?:/|$)",
+    re.IGNORECASE,
+)
 _FILMOT_HOSTS = frozenset(("filmot.com", "www.filmot.com"))
 _FILMOT_VIDEO_PATH_RE = re.compile(r"^/(?:video|sidebyside)/([A-Za-z0-9_-]{11})(?:/[^\\]*)?$")
 _BARE_YT_ROOT_HOSTS = frozenset(("youtube.com", "www.youtube.com", "m.youtube.com"))
@@ -114,6 +131,7 @@ _BARE_STANDARD_HOST_BODY = (
     r"(?:(?:(?:www|m)\.)?(?:vidleaf\.app|getvidleaf\.com)|"
     r"(?:(?:www|m|music)\.)?youtube\.com|(?:www\.)?youtube-nocookie\.com|(?:www\.)?filmot\.com|youtu\.be|"
     r"(?:(?:www|m)\.)?bilibili\.com|(?:www\.)?(?:bilibili\.tv|biliintl\.com)|b23\.tv|bili\.im|bili2233\.cn|"
+    r"(?:www\.)?(?:downsub|savesubs|bilibilivideosdownloader)\.com|"
     r"(?:(?:www|m|vm|vt)\.)?tiktok\.com|(?:(?:www|m|player)\.)?vimeo\.com|"
     r"(?:(?:v|www|m|jingxuan)\.)?douyin\.com|(?:www\.)?iesdouyin\.com|"
     r"(?:(?:www|m)\.)?(?:xiaohongshu|rednote)\.com|(?:www\.)?xhslink\.(?:com|cn)|(?:www\.)?r\.rednote\.com|"
@@ -121,7 +139,7 @@ _BARE_STANDARD_HOST_BODY = (
     r"(?:(?:www|m|mobile)\.)?(?:x|twitter)\.com|t\.co|"
     r"(?:(?:www|m)\.)?xiaoyuzhoufm\.com|(?:(?:www|m|mobile)\.)?ximalaya\.com|(?:www\.)?xima\.tv|"
     r"(?:podcasts|itunes)\.apple\.com|(?:(?:www|m)\.)?(?:toutiao|ixigua)\.com|v\.ixigua\.com|"
-    r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*(?:cctv\.com|cntv\.cn)|"
+    r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*(?:cctv\.(?:com|cn)|cntv\.cn)|"
     r"(?:feeds|rss|feed)\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+|"
     r"(?:www\.)?(?:anchor\.fm|omnycontent\.com|audioboom\.com|pinecast\.com|spreaker\.com)|"
     r"api\.substack\.com|podcasts\.files\.bbci\.co\.uk|" + _REDIRECTOR_HOST_BODY + r")"
@@ -132,7 +150,7 @@ _WWW_M_HOSTS = (
     r"xiaoyuzhoufm|ximalaya|toutiao|ixigua|x|twitter)\.com|vidleaf\.app|getvidleaf\.com)"
 )
 _WWW_CAPABLE_HOSTS = (
-    r"(?:(?:bilibili|youtube|filmot|douyin|xiaohongshu|rednote|facebook|vimeo|tiktok|"
+    r"(?:(?:bilibili|youtube|filmot|downsub|savesubs|bilibilivideosdownloader|douyin|xiaohongshu|rednote|facebook|vimeo|tiktok|"
     r"xiaoyuzhoufm|ximalaya|toutiao|ixigua|x|twitter)\.com|"
     r"vidleaf\.app|getvidleaf\.com|r\.rednote\.com|youtube-nocookie\.com|bilibili\.tv|biliintl\.com|iesdouyin\.com|"
     r"xhslink\.(?:com|cn)|xima\.tv|anchor\.fm|omnycontent\.com|audioboom\.com|pinecast\.com|spreaker\.com)"
@@ -154,7 +172,7 @@ _EXACT_REPAIRABLE_HOST_RE = re.compile(
     + r"|player\.vimeo\.com|(?:vm|vt)\.tiktok\.com|(?:podcasts|itunes)\.apple\.com"
     + r"|v\.(?:douyin|ixigua)\.com|jingxuan\.douyin\.com|music\.youtube\.com"
     + r"|youtu\.be|b23\.tv|bili\.im|bili2233\.cn|fb\.watch|t\.co|api\.substack\.com|podcasts\.files\.bbci\.co\.uk"
-    + r"|(?:(?:www|tv|app|v|m|news|sports|english)\.)?(?:cctv\.com|cntv\.cn)"
+    + r"|(?:(?:www|tv|app|v|m|news|sports|english)\.)?(?:cctv\.(?:com|cn)|cntv\.cn)"
     + r"|(?:feeds|rss|feed)\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+"
     + r"|" + _REDIRECTOR_HOST_BODY + r")$",
     re.IGNORECASE,
@@ -204,6 +222,7 @@ _REPAIR_SUBDOMAIN_SEP_RE = re.compile(
     r"api(?=[ \t]*\.[ \t]*substack\.com(?:[/?#]|$))))[ \t]*\.(?:[ \t]+|/)?",
     re.IGNORECASE,
 )
+_GLUED_BV_BEFORE_HTTP_RE = re.compile(r"(?<![0-9A-Za-z_:/.-])(BV1[0-9A-Za-z]{9})(?=[Hh][Tt][Tt][Pp][Ss]?://)")
 _GLUED_TITLE_RE = re.compile(
     r"^(?=[^:/\\?#@=%\r\n]*[【\u3400-\u9fff \t])[^:/\\?#@=%\r\n]*?[A-Za-z0-9](?=https?://)",
     re.IGNORECASE | re.MULTILINE,
@@ -271,14 +290,22 @@ _XIMALAYA_RSS_PATH_RE = re.compile(r"^/album/\d+\.xml$", re.IGNORECASE)
 _XIMALAYA_SOUND_RE = re.compile(
     r"^/(?:selfshare/|gatekeeper/podcast-share/|[1-9][0-9]{0,19}/)?sound/([1-9][0-9]{0,19})/?$"
 )
+_XIMALAYA_MREV_TRACK_RE = re.compile(r"^/m-revision/(?:common|page)/track(?:/v[123])?/([1-9][0-9]{0,19})/?$")
+_XIMALAYA_MOBILE_PLAYPAGE_TRACK_RE = re.compile(r"^/mobile-playpage/track/([1-9][0-9]{0,19})(?:/[^?#\\]*)?$")
+_XIMALAYA_MOBILE_SHARE_TRACK_RE = re.compile(
+    r"^/(?:mobile/v1/track/share/content|m-revision/(?:common|page)/track(?:/v[123])?|revision/track)/?$"
+)
+_XIMALAYA_TRACK_ID_RE = re.compile(r"^[1-9][0-9]{0,19}$")
 _XIMALAYA_ALBUM_RE = re.compile(
     r"^/(?:selfshare/|gatekeeper/podcast-share/|[1-9][0-9]{0,19}/)?album/[1-9][0-9]{0,19}/?$"
 )
-_XIMALAYA_CAT_SOUND_RE = re.compile(r"^/([a-z][a-z0-9_-]{1,31})/[1-9][0-9]{0,19}/([1-9][0-9]{0,19})/?$")
+_XIMALAYA_CAT_SOUND_RE = re.compile(
+    r"^/((?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_-]{2,32})/[1-9][0-9]{0,19}/([1-9][0-9]{0,19})/?$"
+)
 _XIMALAYA_JT_PATH_RE = re.compile(r"^/jt/[A-Za-z0-9_-]{1,32}/?$")
 _XIMALAYA_RESERVED_SLUGS = frozenset((
     "sound", "album", "albums", "zhubo", "selfshare", "gatekeeper", "channel", "revision",
-    "m-revision", "jt", "mobile", "mobile-playpage", "v1", "v2", "v3",
+    "m-revision", "page", "common", "jt", "mobile", "mobile-playpage", "v1", "v2", "v3",
     "tracks", "download", "search", "live", "ting", "my", "discovery", "explore",
 ))
 
@@ -292,7 +319,7 @@ _TOUTIAO_VIDEO_RE = re.compile(r"^/video/[0-9]{10,25}/?$")
 _TOUTIAO_SHARE_RE = re.compile(r"^/is/[A-Za-z0-9_-]{1,64}/?$")
 _IXIGUA_VIDEO_RE = re.compile(r"^/(?:video/)?[0-9]{10,25}/?$")
 
-_CCTV_HOST_RE = re.compile(r"^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*(?:cctv\.com|cntv\.cn)$")
+_CCTV_HOST_RE = re.compile(r"^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*(?:cctv\.(?:com|cn)|cntv\.cn)$")
 _CCTV_SUBDOMAIN_RE = re.compile(r"^[a-z0-9]{1,24}$")
 _CCTV_LIVE_PATH_RE = re.compile(r"^/(?:live|epg)(?:/|$)", re.IGNORECASE)
 _CCTV_VIDE_DATED_RE = re.compile(r"^/\d{4}/\d{2}/\d{2}/VIDE[A-Za-z0-9]{10,40}\.s?html$")
@@ -301,7 +328,7 @@ _CCTV_ARTI_DATED_RE = re.compile(r"^/\d{4}/\d{2}/\d{2}/ARTI[A-Za-z0-9]{10,40}\.s
 _CCTV_CNTV_VIDEO_RE = re.compile(r"^/video/[A-Za-z0-9_-]{1,32}/[0-9a-fA-F]{32}/?$")
 _CCTV_GUID_RE = re.compile(r"^[0-9a-fA-F]{32}$")
 _CCTV_VID_KEY_RE = re.compile(
-    r"^(?:VIDE[A-Za-z0-9]{10,40}|guid_[0-9a-f]{32}|arti(?:cntv)?_[a-z0-9]{1,24}_\d{8}_ARTI[A-Za-z0-9]{10,40})$"
+    r"^(?:VIDE[A-Za-z0-9]{10,40}|guid_[0-9a-f]{32}|arti(?:cntv|cctvcn)?_[a-z0-9]{1,24}_\d{8}_ARTI[A-Za-z0-9]{10,40})$"
 )
 
 _PODCASTRSS_EP_FRAG_RE = re.compile(r"^vidleaf_ep=([0-9a-fA-F]{16})$")
@@ -315,7 +342,8 @@ _PODCASTRSS_EXCLUDED_DOMAINS = frozenset((
     "douyin.com", "iesdouyin.com", "xiaohongshu.com", "rednote.com", "r.rednote.com", "xhslink.com", "xhslink.cn",
     "facebook.com", "fb.watch", "fb.com", "vimeo.com", "tiktok.com", "x.com", "twitter.com", "t.co",
     "xiaoyuzhoufm.com", "xima.tv", "podcasts.apple.com", "itunes.apple.com",
-    "toutiao.com", "ixigua.com", "cctv.com", "cntv.cn", "downsub.com", "savesubs.com", "filmot.com",
+    "toutiao.com", "ixigua.com", "cctv.com", "cctv.cn", "cntv.cn",
+    "downsub.com", "savesubs.com", "bilibilivideosdownloader.com", "filmot.com",
 ))
 _PODCASTRSS_CLOUD_DRIVE_HOSTS = frozenset((
     "pan.quark.cn", "pan.baidu.com", "alipan.com", "www.alipan.com",
@@ -369,8 +397,32 @@ def _trim_glued_query_tail(query: str) -> str:
     return query
 
 
+_SHORT_LINK_SPACE_TAIL_RE = re.compile(
+    r"^((?:https?://|//)?(?:"
+    r"(?:(?:vt|vm)\.tiktok\.com|v\.douyin\.com|fb\.watch|(?:www\.)?xima\.tv|v\.ixigua\.com)/[A-Za-z0-9_-]{1,64}"
+    r"|(?:b23\.tv|bili2233\.cn|bili\.im)/[A-Za-z0-9]{1,64}"
+    r"|t\.co/[A-Za-z0-9]{1,32}"
+    r"|(?:www\.)?xhslink\.(?:com|cn)/(?:[A-Za-z]/)?[A-Za-z0-9]{1,64}"
+    r"|(?:(?:www\.)?r\.rednote\.com|www\.rednote\.com)/o/[A-Za-z0-9]{1,64}"
+    r"))/?(?:%20|%c2%a0|%e3%80%80|%09|%0a|%0d|\u00a0|\u3000)(.*)$",
+    re.IGNORECASE | re.DOTALL,
+)
+
+
+def _trim_short_link_space_tail(raw: str) -> str:
+    if not raw or ("%" not in raw and "\u00a0" not in raw and "\u3000" not in raw):
+        return raw
+    m = _SHORT_LINK_SPACE_TAIL_RE.match(raw)
+    if m and "://" not in m.group(2) and not re.search(r"https?%3a%2f%2f", m.group(2), re.IGNORECASE):
+        return m.group(1)
+    return raw
+
+
 def _trim_glued_url_tail(raw: str) -> str:
-    if not raw or not _TAIL_GLUED_RE.search(raw):
+    if not raw:
+        return ""
+    raw = _trim_short_link_space_tail(raw)
+    if not _TAIL_GLUED_RE.search(raw):
         return raw.rstrip(_TRAILING_PUNCT)
     path_prefix = _APPLEPODCASTS_PATH_PREFIX_RE.match(raw)
     path_safe_start = path_prefix.end() if path_prefix else 0
@@ -603,9 +655,9 @@ def _cctv_video_url(vid: str) -> str:
         return f"https://tv.cctv.com/v/v1/{vid}.html"
     if vid.startswith("guid_"):
         return f"https://app.cctv.com/special/m/livevod/index.html?guid={vid[5:]}"
-    m = re.fullmatch(r"(arti|articntv)_([a-z0-9]{1,24})_(\d{4})(\d{2})(\d{2})_(ARTI[A-Za-z0-9]{10,40})", vid)
+    m = re.fullmatch(r"(arti|articctvcn|articntv)_([a-z0-9]{1,24})_(\d{4})(\d{2})(\d{2})_(ARTI[A-Za-z0-9]{10,40})", vid)
     if m:
-        dom = "cctv.com" if m.group(1) == "arti" else "cntv.cn"
+        dom = "cctv.com" if m.group(1) == "arti" else ("cctv.cn" if m.group(1) == "articctvcn" else "cntv.cn")
         return f"https://{m.group(2)}.{dom}/{m.group(3)}/{m.group(4)}/{m.group(5)}/{m.group(6)}.shtml"
     return ""
 
@@ -681,16 +733,107 @@ def _unwrap_redirect_url(u: str) -> str | None:
     return inner if _detect_platform_direct(inner, _allow_self=False) != "unknown" else None
 
 
+def _unwrap_bili_wrapper_url(parsed) -> str | None:
+    host = (parsed.hostname or "").lower()
+    path = parsed.path or ""
+    if (
+        parsed.scheme.lower() not in ("http", "https")
+        or host not in _BILI_WRAPPER_HOSTS
+        or parsed.username
+        or parsed.password
+        or parsed.port
+        or any(c in (parsed.netloc or "") for c in ":@\\")
+        or ";" in path
+        or ".." in path.split("/")
+    ):
+        return None
+    q = parse_qs(parsed.query, keep_blank_values=True)
+    outer_p = _parse_strict_bili_query_part(parsed.query)
+    if "url" not in q:
+        wm = re.fullmatch(r"/(?:video/)?(BV1[0-9A-Za-z]{9})/?", path)
+        if not wm or outer_p is None:
+            return None
+        page = outer_p[1]
+        return f"https://www.bilibili.com/video/{wm.group(1)}{f'?p={page}' if page > 1 else ''}"
+    url_vals = q.get("url", [])
+    if len(url_vals) != 1 or not (url_vals[0] or "").strip():
+        return None
+    val = url_vals[0].strip()
+    if re.match(r"^(?:https?|javascript|data|vbscript)%3a", val, re.IGNORECASE):
+        val = unquote(val).strip()
+    if len(val) > 2048 or any(c.isspace() or ord(c) < 32 or ord(c) == 127 or c == "\\" for c in val):
+        return None
+    if re.fullmatch(r"BV1[0-9A-Za-z]{9}", val):
+        if outer_p is None:
+            return None
+        page = outer_p[1]
+        return f"https://www.bilibili.com/video/{val}{f'?p={page}' if page > 1 else ''}"
+    if val.startswith(("http://", "https://")):
+        try:
+            inner = urlsplit(val)
+        except ValueError:
+            return None
+        inner_host = (inner.hostname or "").lower()
+        inner_path = inner.path or ""
+        if (
+            inner.scheme.lower() not in ("http", "https")
+            or inner_host not in ("bilibili.com", "www.bilibili.com", "m.bilibili.com")
+            or inner.username
+            or inner.password
+            or inner.port
+            or any(c in (inner.netloc or "") for c in ":@\\")
+            or ";" in inner_path
+            or ".." in inner_path.split("/")
+        ):
+            return None
+        bm = re.fullmatch(
+            r"/(?:[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,2}/)?(?:video/)?(BV1[0-9A-Za-z]{9})(?:/p=([^/]*))?/?",
+            inner_path,
+        )
+        if not bm:
+            return None
+        inner_p = _parse_strict_bili_query_part(inner.query)
+        if inner_p is None or outer_p is None:
+            return None
+        has_inner_p, page = inner_p
+        if bm.group(2) is not None:
+            path_p = _parse_valid_part(bm.group(2))
+            if path_p is None or (has_inner_p and page != path_p):
+                return None
+            page = path_p
+            has_inner_p = True
+        if outer_p[0]:
+            if has_inner_p and outer_p[1] != page:
+                return None
+            page = outer_p[1]
+        return f"https://www.bilibili.com/video/{bm.group(1)}{f'?p={page}' if page > 1 else ''}"
+    return None
+
+
 def _parse_ximalaya_url(parsed, *, _depth: int = 0) -> tuple[str, str]:
     host = (parsed.hostname or "").lower()
     path = parsed.path or ""
     if host not in _XIMALAYA_HOSTS or (host in ("ximalaya.com", "www.ximalaya.com") and _XIMALAYA_RSS_PATH_RE.fullmatch(path)):
         return "not_ximalaya", ""
-    m = _XIMALAYA_SOUND_RE.fullmatch(path)
+    if ";" in path:
+        return "not_video", ""
+    m = _XIMALAYA_SOUND_RE.fullmatch(path) or _XIMALAYA_MREV_TRACK_RE.fullmatch(path)
     if m:
         return "sound", m.group(1)
+    mm = _XIMALAYA_MOBILE_PLAYPAGE_TRACK_RE.fullmatch(path)
+    if (
+        mm
+        and not re.search(r"(?:^|/)\.\.(?:/|$)", path)
+        and not any(c.isspace() or ord(c) < 32 or ord(c) == 127 for c in path)
+    ):
+        return "sound", mm.group(1)
+    if _XIMALAYA_MOBILE_SHARE_TRACK_RE.fullmatch(path):
+        track_ids = [v.strip() for v in parse_qs(parsed.query, keep_blank_values=True).get("trackId", [])]
+        if len(track_ids) == 1 and _XIMALAYA_TRACK_ID_RE.fullmatch(track_ids[0]):
+            return "sound", track_ids[0]
+        return "not_video", ""
     mc = _XIMALAYA_CAT_SOUND_RE.fullmatch(path)
-    if mc and mc.group(1) not in _XIMALAYA_RESERVED_SLUGS:
+    if mc and mc.group(1).lower() not in _XIMALAYA_RESERVED_SLUGS:
         return "sound", mc.group(2)
     if _depth == 0 and _XIMALAYA_JT_PATH_RE.fullmatch(path):
         jt_vals = [v.strip() for v in parse_qs(parsed.query, keep_blank_values=True).get("jt", []) if v and v.strip()]
@@ -731,7 +874,14 @@ def _is_cctv_video(parsed) -> bool:
         if len(vals) == 1 and _CCTV_GUID_RE.fullmatch(vals[0]):
             return True
     if _CCTV_ARTI_DATED_RE.fullmatch(path):
-        sub = host[: -len(".cctv.com")] if host.endswith(".cctv.com") else (host[: -len(".cntv.cn")] if host.endswith(".cntv.cn") else "")
+        if host.endswith(".cctv.com"):
+            sub = host[: -len(".cctv.com")]
+        elif host.endswith(".cctv.cn"):
+            sub = host[: -len(".cctv.cn")]
+        elif host.endswith(".cntv.cn"):
+            sub = host[: -len(".cntv.cn")]
+        else:
+            sub = ""
         return bool(sub and _CCTV_SUBDOMAIN_RE.fullmatch(sub))
     return False
 
@@ -901,10 +1051,7 @@ def _unwrap_self_url(url: str, *, _allow_open: bool = True) -> tuple[str, str] |
     dy_m = re.fullmatch(r"/(?:[a-z]{2}(?:-[A-Za-z]{2,4})?/)?video/([0-9]{18,25})/?", path)
     if dy_m:
         return "douyin", f"https://www.douyin.com/video/{dy_m.group(1)}"
-    xhs_m = re.fullmatch(
-        r"/(?:[a-z]{2}(?:-[A-Za-z]{2,4})?/)?(?:explore|discovery/item|user/profile/[0-9a-fA-F]{24})/([0-9a-fA-F]{24})/?",
-        path,
-    )
+    xhs_m = _XHS_NOTE_PATH_RE.fullmatch(path)
     if xhs_m:
         return "xiaohongshu", f"https://www.xiaohongshu.com/explore/{xhs_m.group(1).lower()}"
     tt_m = re.fullmatch(r"/(?:[a-z]{2}(?:-[A-Za-z]{2,4})?/)?@(?:[A-Za-z0-9._-]{1,64})?/video/([1-9][0-9]{0,24})/?", path)
@@ -956,13 +1103,15 @@ def _detect_platform_direct(url: str, *, _allow_self: bool = True) -> str:
         return "unknown"
     host = (parsed.hostname or "").lower()
     path = parsed.path or ""
-    if not host or _is_redirector_endpoint(host, path):
+    if not host or _is_redirector_endpoint(host, path) or host in ("t.bilibili.com", "t.vidleaf.app", "t.getvidleaf.com"):
         return "unknown"
     if host in SELF_HOSTS:
         if not _allow_self:
             return "unknown"
         unwrapped_self = _unwrap_self_url(url)
         return unwrapped_self[0] if unwrapped_self is not None else "unknown"
+    if host in _BILI_WRAPPER_HOSTS:
+        return "bilibili" if _unwrap_bili_wrapper_url(parsed) is not None else "unknown"
     if host in _FILMOT_HOSTS:
         if any(c in (parsed.netloc or "") for c in ":@\\"):
             return "unknown"
@@ -971,6 +1120,14 @@ def _detect_platform_direct(url: str, *, _allow_self: bool = True) -> str:
         if parsed.port or any(c in (parsed.netloc or "") for c in ":@\\") or ".." in path.split("/"):
             return "unknown"
         return "xiaohongshu" if bool(_REDNOTE_SHORT_PATH_RE.fullmatch(path)) else "unknown"
+    if host in _XHS_HOSTS:
+        if parsed.port or any(c in (parsed.netloc or "") for c in ":@\\") or ".." in path.split("/"):
+            return "unknown"
+        return "xiaohongshu" if bool(_XHS_NOTE_PATH_RE.fullmatch(path)) else "unknown"
+    if host in _XHS_SHORT_HOSTS:
+        if parsed.port or any(c in (parsed.netloc or "") for c in ":@\\"):
+            return "unknown"
+        return "xiaohongshu" if bool(re.fullmatch(r"/(?:[A-Za-z]/)?[A-Za-z0-9_-]{1,64}/?", path)) else "unknown"
     if host in _TIKTOK_SHORT_HOSTS:
         if parsed.port or any(c in (parsed.netloc or "") for c in ":@\\"):
             return "unknown"
@@ -992,24 +1149,40 @@ def _detect_platform_direct(url: str, *, _allow_self: bool = True) -> str:
         if ".." in path.split("/"):
             return "unknown"
         return "x" if _parse_x_path(path)[0] == "video" else "unknown"
+    if host in ("b23.tv", "bili.im", "bili2233.cn"):
+        if parsed.port or any(c in (parsed.netloc or "") for c in ":@\\"):
+            return "unknown"
+        return "bilibili" if bool(re.fullmatch(r"/[A-Za-z0-9_-]{1,64}/?", path)) else "unknown"
+    if host in ("bilibili.com", "www.bilibili.com", "m.bilibili.com") and _BILI_DYNAMIC_POST_PATH_RE.match(path):
+        bvid_vals = [v.strip() for v in parse_qs(parsed.query, keep_blank_values=True).get("bvid", []) if v and v.strip()]
+        if not (len(bvid_vals) == 1 and re.fullmatch(r"BV1[0-9A-Za-z]{9}", bvid_vals[0])):
+            return "unknown"
+    if host == "v.douyin.com":
+        if parsed.port or any(c in (parsed.netloc or "") for c in ":@\\"):
+            return "unknown"
+        return "douyin" if bool(re.fullmatch(r"/[A-Za-z0-9_-]{1,64}/?", path)) else "unknown"
+    if host == "fb.watch":
+        if parsed.port or any(c in (parsed.netloc or "") for c in ":@\\"):
+            return "unknown"
+        return "facebook" if bool(re.fullmatch(r"/[A-Za-z0-9_-]{1,64}/?", path)) else "unknown"
     bare = host.split(".", 1)[1] if (host.startswith("www.") or host.startswith("m.")) else host
 
     if bare in ("youtube.com", "youtu.be", "youtube-nocookie.com") or host == "music.youtube.com":
         return "youtube"
-    if bare in ("bilibili.com", "b23.tv", "bilibili.tv", "biliintl.com", "bili.im", "bili2233.cn"):
+    if bare in ("bilibili.com", "bilibili.tv", "biliintl.com"):
         return "bilibili"
     if bare == "vimeo.com" or host == "player.vimeo.com":
         return "vimeo"
-    if bare in ("douyin.com", "iesdouyin.com") or host in ("v.douyin.com", "jingxuan.douyin.com"):
+    if bare in ("douyin.com", "iesdouyin.com") or host == "jingxuan.douyin.com":
         return "douyin"
-    if bare in ("xiaohongshu.com", "rednote.com", "xhslink.com", "xhslink.cn"):
-        return "xiaohongshu"
-    if bare in ("facebook.com", "fb.watch", "fb.com") or host in ("web.facebook.com", "mbasic.facebook.com"):
+    if bare in ("facebook.com", "fb.com") or host in ("web.facebook.com", "mbasic.facebook.com"):
         return "facebook"
     if host in _XIAOYUZHOU_HOSTS:
         return "xiaoyuzhou" if _XIAOYUZHOU_EPISODE_RE.fullmatch(path) else "unknown"
     if host in _XIMALAYA_SHORT_HOSTS:
-        return "ximalaya" if bool(path.strip("/")) else "unknown"
+        if parsed.port or any(c in (parsed.netloc or "") for c in ":@\\"):
+            return "unknown"
+        return "ximalaya" if bool(re.fullmatch(r"/[A-Za-z0-9_-]{1,64}/?", path)) else "unknown"
     if host in _XIMALAYA_HOSTS and not (host in ("ximalaya.com", "www.ximalaya.com") and _XIMALAYA_RSS_PATH_RE.fullmatch(path)):
         return "ximalaya" if _is_ximalaya_sound(parsed) else "unknown"
     if host in _APPLEPODCASTS_HOSTS:
@@ -1024,7 +1197,9 @@ def _detect_platform_direct(url: str, *, _allow_self: bool = True) -> str:
     if host in _IXIGUA_HOSTS:
         return "toutiao" if _IXIGUA_VIDEO_RE.fullmatch(path) else "unknown"
     if host == "v.ixigua.com":
-        return "toutiao" if bool(path.strip("/")) else "unknown"
+        if parsed.port or any(c in (parsed.netloc or "") for c in ":@\\"):
+            return "unknown"
+        return "toutiao" if bool(re.fullmatch(r"/[A-Za-z0-9_-]{1,64}/?", path)) else "unknown"
     if _CCTV_HOST_RE.fullmatch(host):
         return "cctv" if _is_cctv_video(parsed) else "unknown"
     if _is_podcastrss_url(parsed):
@@ -1060,6 +1235,10 @@ def _canonicalize_video_url(url: str, *, _allow_self: bool = True) -> str:
         unwrapped_self = _unwrap_self_url(url)
         if unwrapped_self is not None:
             return unwrapped_self[1]
+    if host in _BILI_WRAPPER_HOSTS:
+        unwrapped_bili = _unwrap_bili_wrapper_url(parsed)
+        if unwrapped_bili is not None:
+            return unwrapped_bili
     if host in ("r.rednote.com", "www.r.rednote.com", "www.rednote.com") and ".." not in path.split("/"):
         rm = _REDNOTE_SHORT_PATH_RE.fullmatch(path)
         if rm:
@@ -1112,6 +1291,7 @@ def _repair_clipped_http_tokens(text: str, *, _allow_self: bool = True) -> str:
 
 def _repair_paste_damage(text: str, *, _allow_self: bool = True) -> str:
     repaired = _repair_clipped_http_tokens(text, _allow_self=_allow_self)
+    repaired = _GLUED_BV_BEFORE_HTTP_RE.sub(r"https://www.bilibili.com/video/\1 ", repaired)
     repaired = _GLUED_TITLE_RE.sub(r"\g<0> ", repaired)
     repaired = _REPAIR_SCHEME_RE.sub(_repaired_scheme_for, repaired)
     repaired = _REPAIR_LEADING_SLASH_RE.sub("https://", repaired)
@@ -1212,6 +1392,65 @@ def normalize_locale(locale: str | None) -> str:
     return val
 
 
+def _parse_timestamp_seconds(raw_val: str | None) -> int | None:
+    s = str(raw_val or "").strip()
+    if not s:
+        return None
+    mn = re.fullmatch(r"(\d+(?:\.\d+)?)s?", s, re.IGNORECASE)
+    if mn:
+        secs = int(float(mn.group(1)))
+        return secs if 0 < secs <= 604800 else None
+    if "h" in s.lower() or "m" in s.lower():
+        mh = re.fullmatch(r"(?:(\d+)h)?(?:(\d+)m)?(?:(\d+(?:\.\d+)?)s?)?", s, re.IGNORECASE)
+        if mh and (mh.group(1) or mh.group(2) or mh.group(3)):
+            secs = int(mh.group(1) or 0) * 3600 + int(mh.group(2) or 0) * 60 + int(float(mh.group(3) or 0))
+            return secs if 0 < secs <= 604800 else None
+    return None
+
+
+def _extract_url_timestamp_seconds(raw_url: str) -> int | None:
+    if not raw_url:
+        return None
+    try:
+        parts = urlsplit(raw_url)
+    except ValueError:
+        return None
+    q = parse_qs(parts.query, keep_blank_values=True)
+    for key in ("t", "start"):
+        for val in q.get(key, []):
+            parsed_t = _parse_timestamp_seconds(val)
+            if parsed_t is not None:
+                return parsed_t
+    frag = parts.fragment or ""
+    if frag:
+        frag_q = frag.split("?", 1)[1] if (frag.startswith("/v/") and "?" in frag) else frag.lstrip("?")
+        for k, v in parse_qsl(frag_q, keep_blank_values=True):
+            if k.lower() in ("t", "start"):
+                parsed_t = _parse_timestamp_seconds(v)
+                if parsed_t is not None:
+                    return parsed_t
+    return None
+
+
+def _infer_input_timestamp_seconds(raw_input: str, extracted: str, platform: str) -> int | None:
+    direct = _extract_url_timestamp_seconds(extracted)
+    if direct is not None:
+        return direct
+    repaired = _repair_paste_damage((raw_input or "").strip())
+    candidates = [c for c in _scan_http_urls(repaired) if not is_tiktok_app_promo_url(c)]
+    for bare_m in _BARE_HOST_URL_RE.finditer(repaired):
+        for piece in _split_glued_http_urls("https://" + bare_m.group(1)):
+            trimmed = _trim_glued_url_tail(piece)
+            if trimmed and not is_tiktok_app_promo_url(trimmed):
+                candidates.append(trimmed)
+    for cand in candidates:
+        if detect_platform(cand) == platform:
+            ts = _extract_url_timestamp_seconds(cand)
+            if ts is not None:
+                return ts
+    return None
+
+
 def build_open_url(
     raw_input: str,
     *,
@@ -1227,12 +1466,16 @@ def build_open_url(
     extracted = extract_video_url(raw_input)
     platform = detect_platform(extracted)
 
+    effective_start = int(start_seconds) if start_seconds is not None else None
+    if effective_start is None and platform in ("youtube", "bilibili"):
+        effective_start = _infer_input_timestamp_seconds(raw_input, extracted, platform)
+
     target_url = extracted
-    if start_seconds is not None and start_seconds > 0 and platform in ("youtube", "bilibili"):
+    if effective_start is not None and effective_start > 0 and platform in ("youtube", "bilibili"):
         parts = urlsplit(extracted)
-        qs = parse_qs(parts.query, keep_blank_values=True)
-        qs["t"] = [str(int(start_seconds))]
-        new_query = urlencode(qs, doseq=True)
+        pairs = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if k not in ("t", "start")]
+        pairs.append(("t", str(effective_start)))
+        new_query = urlencode(pairs)
         target_url = urlunsplit((parts.scheme, parts.netloc, parts.path, new_query, ""))
 
     root = base_url.rstrip("/")
@@ -1270,6 +1513,13 @@ def _domain_swap_shortcut(url: str, platform: str, root: str) -> str | None:
             path_norm = "/watch" if parts.path == "/watch/" else parts.path
             suffix = f"{path_norm}?{parts.query}" if parts.query else path_norm
             return f"{root}{suffix}"
+    if platform == "youtube" and host == "youtu.be":
+        ym = re.fullmatch(r"/([A-Za-z0-9_-]{11})/?", parts.path)
+        if ym and _valid_yt_id(ym.group(1)):
+            t_vals = parse_qs(parts.query, keep_blank_values=True).get("t", [])
+            t_sec = _parse_timestamp_seconds(t_vals[0]) if t_vals else None
+            t_sfx = f"&t={t_sec}" if t_sec else ""
+            return f"{root}/watch?v={ym.group(1)}{t_sfx}"
     if platform == "bilibili" and host in ("www.bilibili.com", "bilibili.com", "m.bilibili.com"):
         if parts.path.startswith(("/video/", "/bangumi/play/", "/cheese/play/")):
             suffix = f"{parts.path}?{parts.query}" if parts.query else parts.path

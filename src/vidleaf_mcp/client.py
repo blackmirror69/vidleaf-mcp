@@ -12,7 +12,7 @@ import urllib.request
 from typing import Any
 
 from . import DEFAULT_BASE_URL, __version__
-from .urls import build_open_url, format_srt_timestamp, format_timestamp
+from .urls import build_open_url, format_srt_timestamp, format_timestamp, normalize_locale
 
 
 class VidleafError(RuntimeError):
@@ -281,18 +281,44 @@ class VidleafClient:
                 }
             raise
 
-        hits = [
-            {
-                "keyword": h.get("keyword", ""),
-                "time": h.get("time") or format_timestamp(h.get("start", 0.0)),
-                "start": float(h.get("start", 0.0)),
-                "end": float(h.get("end", 0.0)),
-                "text": h.get("text", ""),
-                "context": h.get("context", ""),
-                "jump_url": h.get("url") or links["open_url"],
-            }
-            for h in (resp.get("hits") or [])
-        ]
+        norm_locale = normalize_locale(locale)
+        resp_lang = resp.get("lang") or ""
+        if norm_locale in ("en", "es", "ja", "pt-BR", "zh-Hant"):
+            reader_prefix = f"{self.base_url}/{norm_locale}/"
+        elif norm_locale == "zh":
+            reader_prefix = f"{self.base_url}/?ui=zh"
+        else:
+            reader_prefix = f"{self.base_url}/"
+
+        hits = []
+        for h in (resp.get("hits") or []):
+            start_val = float(h.get("start", 0.0))
+            end_val = float(h.get("end", 0.0))
+            if video_key:
+                t_num = round(max(0.0, start_val), 3)
+                t_str = str(int(t_num)) if t_num == int(t_num) else f"{t_num:.3f}".rstrip("0").rstrip(".")
+                q_pairs: list[tuple[str, str]] = []
+                if resp_lang:
+                    q_pairs.append(("lang", resp_lang))
+                q_pairs.append(("t", t_str))
+                reader_jump_url = (
+                    f"{reader_prefix}#/v/{urllib.parse.quote(video_key, safe='')}"
+                    f"?{urllib.parse.urlencode(q_pairs, quote_via=urllib.parse.quote)}"
+                )
+            else:
+                reader_jump_url = links["open_url"]
+            hits.append(
+                {
+                    "keyword": h.get("keyword", ""),
+                    "time": h.get("time") or format_timestamp(start_val),
+                    "start": start_val,
+                    "end": end_val,
+                    "text": h.get("text", ""),
+                    "context": h.get("context", ""),
+                    "jump_url": h.get("url") or reader_jump_url,
+                    "reader_jump_url": reader_jump_url,
+                }
+            )
         return {
             "status": "ok",
             "video_key": video_key,

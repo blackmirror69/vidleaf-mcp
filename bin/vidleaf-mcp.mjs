@@ -62,6 +62,7 @@ export class McpStdioServer {
           free_caption_reading: true,
           confirmation_gated_asr: true,
           companion_repo: "https://github.com/blackmirror69/vidleaf-open",
+          chrome_extension: "https://chromewebstore.google.com/detail/vidleaf-video-reader/hodadogncffpjilbkdaghpaoafmklfdc",
         };
         return { jsonrpc: "2.0", id, result: { contents: [{ uri: params.uri, mimeType: "application/json", text: JSON.stringify(payload, null, 2) }] } };
       }

@@ -1,4 +1,4 @@
-"""Unit and MCP stdio protocol tests for vidleaf-mcp v1.5.0 (zero real network calls)."""
+"""Unit and MCP stdio protocol tests for vidleaf-mcp v1.6.0 (zero real network calls)."""
 
 from __future__ import annotations
 
@@ -514,17 +514,187 @@ class VidleafMcpTests(unittest.TestCase):
         ):
             self.assertEqual(detect_platform(bad_self), "unknown", bad_self)
 
+    def test_v160_six_url_rules_and_timestamped_reader_links(self) -> None:
+        # Rule 1: *.cctv.cn support & articctvcn_ self-link unwrapping
+        for cctv_cn in (
+            "https://tv.cctv.cn/2026/12/01/VIDE1234567890123456.shtml",
+            "https://news.cctv.cn/2026/12/01/ARTI1234567890123456.shtml",
+            "https://app.cctv.cn/special/m/livevod/index.html?guid=0123456789abcdef0123456789abcdef",
+            "news.cctv.cn/2026/12/01/ARTI1234567890123456.shtml",
+            "https://news. cctv.cn/2026/12/01/ARTI1234567890123456.shtml",
+        ):
+            ext = extract_video_url(cctv_cn)
+            self.assertEqual(detect_platform(ext), "cctv", cctv_cn)
+        self.assertEqual(detect_platform("https://tv.cctv.cn/feed.xml"), "unknown")
+        self.assertEqual(
+            extract_video_url("https://vidleaf.app/#/v/cctv_articctvcn_news_20261201_ARTI1234567890123456"),
+            "https://news.cctv.cn/2026/12/01/ARTI1234567890123456.shtml",
+        )
+        self.assertEqual(
+            detect_platform("https://getvidleaf.com/#/v/cctv_articctvcn_news_20261201_ARTI1234567890123456"),
+            "cctv",
+        )
+
+        # Rule 2: Ximalaya mobile track & share URLs + mixed-case category slugs
+        xm_target = "https://www.ximalaya.com/sound/956291436"
+        for xm_raw in (
+            "https://m.ximalaya.com/m-revision/common/track/956291436",
+            "https://m.ximalaya.com/m-revision/page/track/v2/956291436/",
+            "https://m.ximalaya.com/mobile-playpage/track/956291436/1735000000",
+            "https://m.ximalaya.com/mobile/v1/track/share/content?trackId=956291436&tpName=weixin",
+            "https://m.ximalaya.com/m-revision/page/track/v3?trackId=956291436",
+            "https://www.ximalaya.com/revision/track?trackId=956291436",
+            "https://www.ximalaya.com/3D_audio/116203711/956291436",
+            "https://www.ximalaya.com/NYingShi/116203711/956291436/",
+        ):
+            self.assertEqual(detect_platform(xm_raw), "ximalaya", xm_raw)
+            self.assertEqual(extract_video_url(xm_raw), xm_target, xm_raw)
+        for xm_bad in (
+            "https://m.ximalaya.com/mobile-playpage/track/956291436/../evil",
+            "https://www.ximalaya.com/revision/track?trackId=0",
+            "https://www.ximalaya.com/revision/track?trackId=123&trackId=456",
+            "https://www.ximalaya.com/Gatekeeper/116203711/956291436",
+            "https://www.ximalaya.com/Page/116203711/956291436",
+            "https://www.ximalaya.com/Common/116203711/956291436",
+            "https://www.ximalaya.com/12345/116203711/956291436",
+        ):
+            self.assertEqual(detect_platform(xm_bad), "unknown", xm_bad)
+
+        # Rule 3: Xiaohongshu / RedNote locale-prefixed paths
+        nid = "691ac1770000000004020b58"
+        uid = "5f1111110000000001001111"
+        for xhs_u in (
+            f"https://www.rednote.com/zh/discovery/item/{nid}?xsec_token=tok_123",
+            f"https://www.xiaohongshu.com/en/explore/{nid}",
+            f"https://www.rednote.com/zh-TW/user/profile/{uid}/{nid}",
+            f"https://m.rednote.com/zh-Hant-HK/discovery/item/{nid.upper()}/",
+        ):
+            self.assertEqual(detect_platform(xhs_u), "xiaohongshu", xhs_u)
+            self.assertEqual(extract_video_url(xhs_u), xhs_u, xhs_u)
+        self.assertEqual(
+            extract_video_url(f"https://vidleaf.app/zh-Hant-HK/discovery/item/{nid.upper()}"),
+            f"https://www.xiaohongshu.com/explore/{nid}",
+        )
+        for xhs_bad in (
+            "https://www.rednote.com/zh/search_result?keyword=podcast",
+            "https://www.rednote.com/zh",
+            "https://www.xiaohongshu.com/en/explore/not24hex",
+        ):
+            self.assertEqual(detect_platform(xhs_bad), "unknown", xhs_bad)
+
+        # Rule 4: Short-link glued encoded-space / NBSP / ideographic-space tail stripping
+        for raw_short, exp_short, exp_plat in (
+            ("https://vt.tiktok.com/ZStNknuVH/%C2%A0%20%E0%B8%96%E0%B9%89%E0%B8%B2", "https://vt.tiktok.com/ZStNknuVH", "tiktok"),
+            ("https://vm.tiktok.com/ZMh123abc%C2%A0caption", "https://vm.tiktok.com/ZMh123abc", "tiktok"),
+            ("https://v.douyin.com/iY8own_1/%C2%A0%20share-text", "https://v.douyin.com/iY8own_1", "douyin"),
+            ("https://b23.tv/AbCdEf1/%20%E3%80%90video%E3%80%91", "https://b23.tv/AbCdEf1", "bilibili"),
+            ("https://bili2233.cn/XyZ987/%E3%80%80share", "https://bili2233.cn/XyZ987", "bilibili"),
+            ("https://bili.im/IntL12/%09caption", "https://bili.im/IntL12", "bilibili"),
+            ("https://xhslink.com/a/1234AbCd/%C2%A0%20note", "https://xhslink.com/a/1234AbCd", "xiaohongshu"),
+            ("https://www.rednote.com/o/2abcXYZ/%20rednote", "https://r.rednote.com/o/2abcXYZ", "xiaohongshu"),
+            ("https://fb.watch/xYz_123/%C2%A0%20reel", "https://fb.watch/xYz_123", "facebook"),
+            ("https://t.co/AbCd1234/%0Apost", "https://t.co/AbCd1234", "x"),
+            ("https://xima.tv/XmLy99/%20podcast", "https://xima.tv/XmLy99", "ximalaya"),
+            ("https://v.ixigua.com/iYAbCdEf/%E3%80%80西瓜", "https://v.ixigua.com/iYAbCdEf", "toutiao"),
+        ):
+            self.assertEqual(extract_video_url(raw_short), exp_short, raw_short)
+            self.assertEqual(detect_platform(extract_video_url(raw_short)), exp_plat, raw_short)
+        self.assertEqual(
+            detect_platform("https://vt.tiktok.com/ZStNknuVH/%C2%A0https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DdQw4w9WgXcQ"),
+            "unknown",
+        )
+
+        # Rule 5: Bilibili wrapper domain unwrapping & glued BV1...https://... split
+        for wrap_raw, wrap_exp in (
+            ("https://bilibilivideosdownloader.com/BV19E411D78Q", "https://www.bilibili.com/video/BV19E411D78Q"),
+            ("https://www.bilibilivideosdownloader.com/video/BV19E411D78Q?p=3", "https://www.bilibili.com/video/BV19E411D78Q?p=3"),
+            ("https://bilibilivideosdownloader.com/?url=https%3A%2F%2Fwww.bilibili.com%2Fvideo%2FBV19E411D78Q%3Fp%3D2", "https://www.bilibili.com/video/BV19E411D78Q?p=2"),
+            ("https://downsub.com/?url=BV19E411D78Q&p=4", "https://www.bilibili.com/video/BV19E411D78Q?p=4"),
+            ("savesubs.com/video/BV19E411D78Q?p=2", "https://www.bilibili.com/video/BV19E411D78Q?p=2"),
+            ("BV1dvNazjELqhttps://b23.tv/ueqBWEe", "https://www.bilibili.com/video/BV1dvNazjELq"),
+            ("看下BV1dvNazjELqhttps://www.youtube.com/watch?v=dQw4w9WgXcQ", "https://www.bilibili.com/video/BV1dvNazjELq"),
+        ):
+            self.assertEqual(extract_video_url(wrap_raw), wrap_exp, wrap_raw)
+            self.assertEqual(detect_platform(extract_video_url(wrap_raw)), "bilibili", wrap_raw)
+        for wrap_bad in (
+            "https://bilibilivideosdownloader.com/",
+            "https://bilibilivideosdownloader.com/feed.xml",
+            "https://bilibilivideosdownloader.com/video/BV19E411D78Q?p=1001",
+            "https://downsub.com/?url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DdQw4w9WgXcQ",
+        ):
+            self.assertEqual(detect_platform(wrap_bad), "unknown", wrap_bad)
+
+        # Rule 6: Reject Bilibili dynamic/text posts unless valid bvid= is present
+        for dyn_u in (
+            "https://t.bilibili.com/987654321012345678",
+            "https://t.vidleaf.app/987654321012345678",
+            "https://t.getvidleaf.com/987654321012345678",
+            "https://www.bilibili.com/opus/987654321012345678",
+            "https://m.bilibili.com/dynamic/987654321012345678",
+            "https://www.bilibili.com/v/opus/987654321012345678",
+            "https://m.bilibili.com/h5/dynamic/detail/987654321012345678",
+            "https://www.bilibili.com/en/opus/987654321012345678?not_bvid=BV1GJ411x7h7",
+        ):
+            self.assertEqual(detect_platform(dyn_u), "unknown", dyn_u)
+        self.assertEqual(
+            detect_platform("https://www.bilibili.com/opus/987654321012345678?bvid=BV1GJ411x7h7"),
+            "bilibili",
+        )
+        self.assertEqual(
+            extract_video_url("动态 https://t.bilibili.com/987654321012345678 视频 https://www.bilibili.com/video/BV1GJ411x7h7"),
+            "https://www.bilibili.com/video/BV1GJ411x7h7",
+        )
+
+        # Timestamp preservation in build_open_url
+        yt_hms = build_open_url("https://www.youtube.com/watch?v=UF8uR6Z6KLc&t=1m30s")
+        self.assertEqual(yt_hms["extracted_url"], "https://www.youtube.com/watch?v=UF8uR6Z6KLc&t=90")
+        self.assertEqual(yt_hms["domain_swap_url"], "https://vidleaf.app/watch?v=UF8uR6Z6KLc&t=90")
+
+        yt_start = build_open_url("https://www.youtube.com/watch?v=UF8uR6Z6KLc&start=95.8")
+        self.assertEqual(yt_start["extracted_url"], "https://www.youtube.com/watch?v=UF8uR6Z6KLc&t=95")
+        self.assertEqual(yt_start["domain_swap_url"], "https://vidleaf.app/watch?v=UF8uR6Z6KLc&t=95")
+
+        yt_short_t = build_open_url("https://youtu.be/UF8uR6Z6KLc?t=90s")
+        self.assertEqual(yt_short_t["extracted_url"], "https://youtu.be/UF8uR6Z6KLc?t=90")
+        self.assertEqual(yt_short_t["domain_swap_url"], "https://vidleaf.app/watch?v=UF8uR6Z6KLc&t=90")
+
+        bili_hash_t = build_open_url("https://www.bilibili.com/video/BV1GJ411x7h7?p=2#t=1h2m3s")
+        self.assertEqual(bili_hash_t["extracted_url"], "https://www.bilibili.com/video/BV1GJ411x7h7?p=2&t=3723")
+        self.assertEqual(bili_hash_t["domain_swap_url"], "https://vidleaf.app/video/BV1GJ411x7h7?p=2&t=3723")
+
+        # Timestamped reader_jump_url in search_transcript across locales
+        fc = FakeClient(tracks_present=True)
+        sr_default = fc.search_transcript("BV1GJ411x7h7", ["核心结论"])
+        self.assertEqual(
+            sr_default["hits"][0]["reader_jump_url"],
+            "https://vidleaf.app/#/v/bilibili_BV1GJ411x7h7?lang=zh-CN&t=65",
+        )
+        self.assertEqual(sr_default["hits"][0]["jump_url"], sr_default["hits"][0]["reader_jump_url"])
+        sr_en = fc.search_transcript("BV1GJ411x7h7", ["核心结论"], locale="en")
+        self.assertEqual(
+            sr_en["hits"][0]["reader_jump_url"],
+            "https://vidleaf.app/en/#/v/bilibili_BV1GJ411x7h7?lang=zh-CN&t=65",
+        )
+        sr_zh = fc.search_transcript("BV1GJ411x7h7", ["核心结论"], locale="zh")
+        self.assertEqual(
+            sr_zh["hits"][0]["reader_jump_url"],
+            "https://vidleaf.app/?ui=zh#/v/bilibili_BV1GJ411x7h7?lang=zh-CN&t=65",
+        )
+
     def test_tdqs_schema_and_version_parity(self) -> None:
-        self.assertEqual(__version__, "1.5.0")
+        self.assertEqual(__version__, "1.6.0")
         manifest = json.loads((ROOT / "js" / "tools.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["tools"], TOOLS)
         self.assertEqual(manifest["prompts"], PROMPTS)
         self.assertEqual(manifest["resources"], RESOURCES)
         for pkg_file in ("package.json", "manifest.json", "server.json"):
             data = json.loads((ROOT / pkg_file).read_text(encoding="utf-8"))
-            self.assertEqual(data["version"], "1.5.0", pkg_file)
+            self.assertEqual(data["version"], "1.6.0", pkg_file)
         srv_json = json.loads((ROOT / "server.json").read_text(encoding="utf-8"))
         self.assertEqual([p["registryType"] for p in srv_json["packages"]], ["pypi", "npm", "mcpb"])
+        self.assertEqual(srv_json["packages"][0]["version"], "1.6.0")
+        self.assertEqual(srv_json["packages"][1]["version"], "1.6.0")
+        self.assertIn("/v1.6.0/vidleaf-mcp.mcpb", srv_json["packages"][2]["identifier"])
         for tool in TOOLS:
             self.assertTrue(tool.get("description") and len(tool["description"]) > 80)
             self.assertIn("annotations", tool)
@@ -554,14 +724,22 @@ class VidleafMcpTests(unittest.TestCase):
         responses = [json.loads(line) for line in stdout.getvalue().strip().splitlines()]
         self.assertEqual(len(responses), 5)
         self.assertEqual(responses[0]["result"]["protocolVersion"], "2025-06-18")
-        self.assertEqual(responses[0]["result"]["serverInfo"]["version"], "1.5.0")
+        self.assertEqual(responses[0]["result"]["serverInfo"]["version"], "1.6.0")
         self.assertEqual(len(responses[1]["result"]["tools"]), 3)
         read_res = responses[2]["result"]["structuredContent"]
         self.assertEqual(read_res["status"], "ok")
         self.assertIn("01:05", read_res["formatted_transcript"])
         self.assertEqual(responses[3]["result"]["structuredContent"]["total_hits"], 1)
+        self.assertEqual(
+            responses[3]["result"]["structuredContent"]["hits"][0]["reader_jump_url"],
+            "https://vidleaf.app/#/v/bilibili_BV1GJ411x7h7?lang=zh-CN&t=65",
+        )
         caps = json.loads(responses[4]["result"]["contents"][0]["text"])
         self.assertEqual(len(caps["platforms"]), 14)
+        self.assertEqual(
+            caps["chrome_extension"],
+            "https://chromewebstore.google.com/detail/vidleaf-video-reader/hodadogncffpjilbkdaghpaoafmklfdc",
+        )
 
         srv_nocap = McpStdioServer(client=FakeClient(tracks_present=False))
         r_nocap = srv_nocap.handle_message(

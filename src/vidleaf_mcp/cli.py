@@ -48,6 +48,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_search.add_argument("--lang", default="", help="Subtitle track language.")
     p_search.add_argument("--context", type=int, default=1, help="Context lines around each hit (0–3).")
     p_search.add_argument("--limit", type=int, default=25, help="Maximum hits (1–100).")
+    p_search.add_argument("--locale", choices=["", *ALLOWED_LOCALES], default="", help="Locale for Vidleaf open link.")
     p_search.add_argument("--json", action="store_true", help="Emit full JSON output.")
 
     p_open = sub.add_parser("open", help="Build normalized https://vidleaf.app/open?... deep-reading link offline.")
@@ -114,6 +115,7 @@ def main(argv: list[str] | None = None) -> int:
                 lang=args.lang,
                 context=args.context,
                 limit=args.limit,
+                locale=args.locale,
             )
             if args.json:
                 print(json.dumps(res, ensure_ascii=False, indent=2))

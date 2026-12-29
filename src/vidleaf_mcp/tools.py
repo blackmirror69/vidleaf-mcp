@@ -219,7 +219,7 @@ TOOLS: list[dict[str, Any]] = [
                     "description": "Timestamped caption matches.",
                     "items": {
                         "type": "object",
-                        "required": ["keyword", "time", "start", "end", "text", "context", "jump_url"],
+                        "required": ["keyword", "time", "start", "end", "text", "context", "jump_url", "reader_jump_url"],
                         "properties": {
                             "keyword": {"type": "string", "description": "Matched keyword or phrase."},
                             "time": {"type": "string", "description": "Formatted timestamp."},
@@ -228,6 +228,10 @@ TOOLS: list[dict[str, Any]] = [
                             "text": {"type": "string", "description": "Matched caption line."},
                             "context": {"type": "string", "description": "Surrounding caption context."},
                             "jump_url": {"type": "string", "description": "Direct timestamped playback link."},
+                            "reader_jump_url": {
+                                "type": "string",
+                                "description": "Direct timestamped Vidleaf deep-reader URL (`#/v/<video_key>?lang=...&t=...`).",
+                            },
                         },
                     },
                 },
@@ -278,7 +282,7 @@ TOOLS: list[dict[str, Any]] = [
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 604800,
-                    "description": "Optional playback timestamp in seconds (`t=`) for YouTube and Bilibili links.",
+                    "description": "Optional playback timestamp in seconds (`t=`) for YouTube and Bilibili links; when omitted, existing `?t=`, `?start=`, or `#t=` timestamps are preserved.",
                 },
             },
         },

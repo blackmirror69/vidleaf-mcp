@@ -174,6 +174,7 @@ class McpStdioServer:
             "free_caption_reading": True,
             "confirmation_gated_asr": True,
             "companion_repo": "https://github.com/blackmirror69/vidleaf-open",
+            "chrome_extension": "https://chromewebstore.google.com/detail/vidleaf-video-reader/hodadogncffpjilbkdaghpaoafmklfdc",
         }
         return {"contents": [{"uri": uri, "mimeType": "application/json", "text": json.dumps(payload, indent=2)}]}
 

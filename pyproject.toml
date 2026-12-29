@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vidleaf-mcp"
-version = "1.5.0"
+version = "1.6.0"
 description = "MCP server & CLI to read timestamped transcripts across 14 video & podcast platforms (YouTube, Bilibili, TikTok, Vimeo, Douyin, Xiaohongshu, Facebook, X, Xiaoyuzhou, Ximalaya, Apple Podcasts, Podcast RSS, Toutiao/Xigua, and CCTV) or jump to Vidleaf deep-reading."
 readme = "README.md"
 license = "MIT"
@@ -80,6 +80,8 @@ Changelog = "https://github.com/blackmirror69/vidleaf-mcp/blob/main/CHANGELOG.md
 "Notta Alternative" = "https://vidleaf.app/en/alternatives/notta"
 "Public CC BY Transcripts" = "https://vidleaf.app/en/transcripts/"
 "About Vidleaf" = "https://vidleaf.app/en/about"
+"Privacy Policy" = "https://vidleaf.app/en/privacy"
+"Content Rules" = "https://vidleaf.app/en/content-rules"
 
 [project.scripts]
 vidleaf-mcp = "vidleaf_mcp.cli:main"
